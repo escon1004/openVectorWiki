@@ -1,6 +1,7 @@
 package route
 
 import (
+	"slices"
 	"strings"
 
 	"opennamu/route/tool"
@@ -12,6 +13,14 @@ func View_main_search(config tool.Config, keyword string, num string, search_typ
 
 	if keyword == "" {
 		return tool.Get_redirect("/")
+	}
+
+	qdrant_hit_list := []tool.Qdrant_hit{}
+	if search_type == "" {
+		qdrant_ok := false
+		if qdrant_hit_list, qdrant_ok = Search_qdrant_hit_list(config, db, keyword); !qdrant_ok {
+			search_type = "title"
+		}
 	}
 
 	title_href := "/search_page/1/" + tool.Url_parser(keyword)
@@ -73,9 +82,22 @@ func View_main_search(config tool.Config, keyword string, num string, search_typ
         </ul>
     `
 
-	data_api := Api_func_search(config, keyword, num, search_type)
+	api_search_type := search_type
+	if search_type == "" {
+		api_search_type = "title"
+	}
+	data_api := Api_func_search(config, keyword, num, api_search_type)
 	data_api_in := data_api.Data
-	data_list := Api_func_search_ui(config, data_api_in, keyword, search_type)
+	page_count := len(data_api_in)
+	if search_type == "" {
+		api_search_type = "data"
+		for _, hit := range qdrant_hit_list[:min(len(qdrant_hit_list), search_result_page_size)] {
+			if !slices.Contains(data_api_in, hit.Title) {
+				data_api_in = append(data_api_in, hit.Title)
+			}
+		}
+	}
+	data_list := Api_func_search_ui(config, data_api_in, keyword, api_search_type)
 
 	data_html += "<ul>"
 	has_next := data_api.Has_next
@@ -95,11 +117,11 @@ func View_main_search(config tool.Config, keyword string, num string, search_typ
 
 	num_int := tool.Str_to_int(num)
 
-	if search_type == "title" {
+	if search_type != "data" {
 		data_html += tool.Get_page_control(
 			db,
 			num_int,
-			len(data_api_in),
+			page_count,
 			50,
 			"/search_page/{}/"+tool.Url_parser(keyword),
 			has_next,
@@ -108,7 +130,7 @@ func View_main_search(config tool.Config, keyword string, num string, search_typ
 		data_html += tool.Get_page_control(
 			db,
 			num_int,
-			len(data_api_in),
+			page_count,
 			50,
 			"/search_data_page/{}/"+tool.Url_parser(keyword),
 			has_next,

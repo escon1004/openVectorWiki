@@ -31,7 +31,7 @@ func Register_search_routes(r *gin.Engine) {
 	})
 
 	r.GET("/search/*keyword", func(c *gin.Context) {
-		route_data := route.View_main_search(Make_route_config(c), strings.TrimPrefix(c.Param("keyword"), "/"), "1", "title")
+		route_data := route.View_main_search(Make_route_config(c), strings.TrimPrefix(c.Param("keyword"), "/"), "1", "")
 		Write_data(c, http.StatusOK, "text/html; charset=utf-8", []byte(route_data))
 	})
 

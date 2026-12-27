@@ -40,6 +40,10 @@ func Test_view_main_search_search_type_highlight(t *testing.T) {
 		t.Fatalf("title search: a search-type link href is missing")
 	}
 
+	if route.View_main_search(config, keyword, "1", "") != out {
+		t.Fatal("default search without Qdrant must match the title search")
+	}
+
 	out = route.View_main_search(config, keyword, "1", "data")
 	if !strings.Contains(out, data_strong) {
 		t.Fatalf("data search: data link not emphasized")

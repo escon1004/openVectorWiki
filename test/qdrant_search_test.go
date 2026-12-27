@@ -161,6 +161,21 @@ func Test_qdrant_hybrid_search_live(t *testing.T) {
 		t.Fatal("restricted document leaked")
 	}
 
+	exec("insert into data (title, data) values ('술탄 목록', '비어 있음')")
+	page := route.View_main_search(user, "술탄", "1", "")
+	title_position := strings.Index(page, "/w/"+tool.Url_parser("술탄 목록")+"\"")
+	data_position := strings.Index(page, "/w/"+tool.Url_parser("살라딘")+"\"")
+	if title_position < 0 || data_position < title_position || !strings.Contains(page, "예루살렘에서 이긴") {
+		t.Fatalf("default search positions = %d, %d", title_position, data_position)
+	}
+	if strings.Contains(route.View_main_search(user, "예루살렘", "1", ""), "RestrictedDoc") {
+		t.Fatal("restricted document leaked in the default search")
+	}
+	if page := route.View_main_search(user, "술탄", "1", "title"); strings.Contains(page, tool.Url_parser("살라딘")) {
+		t.Fatal("title search shows body results")
+	}
+	exec("delete from data where title = '술탄 목록'")
+
 	embedding_fail.Store(true)
 	if result := search("술탄"); len(result) != 1 || result[0] != "살라딘" {
 		t.Fatalf("keyword search without embedding = %v", result)
