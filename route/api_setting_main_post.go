@@ -15,8 +15,20 @@ func Api_setting_main_post(config tool.Config, form map[string]string) *tool.Api
 	if !tool.Check_permission(db, "setting_main", config.IP) {
 		return tool.Api_error_require_auth("")
 	}
-	if file_storage, exists := form["file_storage"]; exists && file_storage != "" && file_storage != "db" {
+	if file_storage, exists := form["file_storage"]; exists && file_storage != "" && file_storage != "db" && file_storage != "r2" {
 		return tool.Api_error_general("error")
+	}
+	for _, name := range []string{"r2_endpoint", "r2_bucket", "r2_access_key_id", "r2_secret_access_key"} {
+		form[name] = strings.TrimSpace(form[name])
+	}
+	if form["r2_secret_access_key"] == "" {
+		form["r2_secret_access_key"] = tool.Get_setting_value_exact(db, "r2_secret_access_key", "", "")
+	}
+	if form["file_storage"] == "r2" {
+		r2_config := tool.R2_config{Endpoint: form["r2_endpoint"], Bucket: form["r2_bucket"], Access_key: form["r2_access_key_id"], Secret_key: form["r2_secret_access_key"]}
+		if !r2_config.Valid() {
+			return tool.Api_error_general("invalid data")
+		}
 	}
 	if !Acl_value_valid(db, form["user_document_view_acl_all"]) {
 		return tool.Api_error_general("error")

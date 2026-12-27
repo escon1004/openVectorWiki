@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"io"
+	"log"
 	"os"
 	"path/filepath"
 	"strings"
@@ -69,36 +70,59 @@ func File_upload_store_db(config tool.Config, db *sql.DB, doc_name string, file_
 		doc_data = File_upload_document_data(db, doc_name, license, license_text)
 	}
 
-	store_err := func() error {
+	use_r2 := tool.Get_file_storage_type(db) == "r2"
+	r2_config := tool.R2_config{}
+	r2_object := tool.R2_object{}
+	old_r2_key := ""
+	var store_err error
+	if use_r2 {
+		if r2_config, store_err = tool.R2_config_load(db); store_err == nil {
+			_, extension, _ := File_rename_parts(doc_name)
+			r2_object, store_err = r2_config.Upload(extension, file_reader, file_max_bytes)
+		}
+	}
+	if store_err == nil {
+		store_err = func() error {
 
-		backlink_mutex.Lock()
-		defer backlink_mutex.Unlock()
+			backlink_mutex.Lock()
+			defer backlink_mutex.Unlock()
 
-		return tool.DB_transaction(db, func(tx *sql.Tx) error {
-			if blob_exists {
-				if err := tool.File_blob_delete(tx, doc_name); err != nil {
+			return tool.DB_transaction(db, func(tx *sql.Tx) error {
+				if blob_exists {
+					old_r2_key = tool.File_blob_r2_key(tx, doc_name)
+					if err := tool.File_blob_delete(tx, doc_name); err != nil {
+						return err
+					}
+				}
+				if use_r2 {
+					tool.File_blob_put_r2(tx, doc_name, r2_object)
+				} else if _, err := tool.File_blob_put(tx, doc_name, file_reader, file_max_bytes); err != nil {
 					return err
 				}
-			}
-			if _, err := tool.File_blob_put(tx, doc_name, file_reader, file_max_bytes); err != nil {
-				return err
-			}
 
-			if old_doc_exists {
+				if old_doc_exists {
 
-				old_doc_data := ""
-				tool.Query_row_DB(tx, "select data from data where title = ?", []any{&old_doc_data}, doc_name)
-				tool.Do_add_history(tx, doc_name, old_doc_data, tool.Get_time(), config.IP, "", "0", "upload", "")
+					old_doc_data := ""
+					tool.Query_row_DB(tx, "select data from data where title = ?", []any{&old_doc_data}, doc_name)
+					tool.Do_add_history(tx, doc_name, old_doc_data, tool.Get_time(), config.IP, "", "0", "upload", "")
+					return nil
+				}
+
+				if _, err := tx.Exec(tool.DB_change("insert into data (title, data) values (?, ?)"), doc_name, doc_data); err != nil {
+					return err
+				}
+				tool.Do_add_history(tx, doc_name, doc_data, tool.Get_time(), config.IP, "", "0", "upload", "")
 				return nil
-			}
-
-			if _, err := tx.Exec(tool.DB_change("insert into data (title, data) values (?, ?)"), doc_name, doc_data); err != nil {
-				return err
-			}
-			tool.Do_add_history(tx, doc_name, doc_data, tool.Get_time(), config.IP, "", "0", "upload", "")
-			return nil
-		})
-	}()
+			})
+		}()
+		unused_r2_key := old_r2_key
+		if store_err != nil {
+			unused_r2_key = r2_object.Key
+		}
+		if err := tool.R2_delete_file(db, unused_r2_key); err != nil {
+			log.Printf("[R2] %s cleanup failed: %v", unused_r2_key, err)
+		}
+	}
 	if store_err != nil {
 		if errors.Is(store_err, tool.File_blob_err_too_large) {
 			return return_value, tool.Api_error_general("file too large")
@@ -106,6 +130,7 @@ func File_upload_store_db(config tool.Config, db *sql.DB, doc_name string, file_
 			return return_value, tool.Api_error_general("invalid data")
 		}
 
+		log.Printf("[FILE] %s store failed: %v", doc_name, store_err)
 		return return_value, tool.Api_error_general("file write fail")
 	}
 

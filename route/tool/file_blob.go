@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"log"
 	"math"
 	"strconv"
 	"strings"
@@ -30,15 +31,15 @@ func Get_file_storage_type(db *sql.DB) string {
 		)
 	}
 
-	if strings.EqualFold(strings.TrimSpace(data), "db") {
-		return "db"
+	if storage_type := strings.ToLower(strings.TrimSpace(data)); storage_type == "db" || storage_type == "r2" {
+		return storage_type
 	}
 
 	return "local"
 }
 
 func File_blob_available(db *sql.DB) bool {
-	return Get_file_storage_type(db) == "db"
+	return Get_file_storage_type(db) != "local"
 }
 
 func File_blob_put(runner DB_runner, doc_name string, reader io.Reader, max_bytes int64) (int64, error) {
@@ -150,6 +151,9 @@ type File_blob_reader struct {
 	offset       int64
 	buffer       []byte
 	buffer_index int
+	r2_key       string
+	r2_config    R2_config
+	r2_body      io.ReadCloser
 }
 
 func File_blob_open(db *sql.DB, doc_name string) (*File_blob_reader, error) {
@@ -180,6 +184,16 @@ func File_blob_open(db *sql.DB, doc_name string) (*File_blob_reader, error) {
 		return nil, fmt.Errorf("invalid file blob")
 	}
 
+	r2_key := ""
+	r2_config := R2_config{}
+	if last_index == 0 {
+		if r2_key = File_blob_r2_key(db, doc_name); r2_key != "" {
+			if r2_config, err = R2_config_load(db); err != nil {
+				return nil, err
+			}
+		}
+	}
+
 	return &File_blob_reader{
 		db:           db,
 		doc_name:     doc_name,
@@ -187,6 +201,8 @@ func File_blob_open(db *sql.DB, doc_name string) (*File_blob_reader, error) {
 		etag:         blob_etag,
 		chunk_count:  last_index + 1,
 		buffer_index: -1,
+		r2_key:       r2_key,
+		r2_config:    r2_config,
 	}, nil
 }
 
@@ -199,6 +215,7 @@ func (reader *File_blob_reader) Etag() string {
 }
 
 func (reader *File_blob_reader) Close() error {
+	reader.Close_r2()
 	reader.buffer = nil
 	reader.buffer_index = -1
 	return nil
@@ -210,6 +227,9 @@ func (reader *File_blob_reader) Read(target []byte) (int, error) {
 	}
 	if reader.offset >= reader.size {
 		return 0, io.EOF
+	}
+	if reader.r2_key != "" {
+		return reader.Read_r2(target)
 	}
 
 	chunk_index := int(reader.offset / File_blob_chunk_size)
@@ -246,8 +266,36 @@ func (reader *File_blob_reader) Seek(offset int64, whence int) (int64, error) {
 		return 0, fmt.Errorf("negative seek position")
 	}
 
+	if target != reader.offset {
+		reader.Close_r2()
+	}
 	reader.offset = target
 	return target, nil
+}
+
+func (reader *File_blob_reader) Close_r2() {
+	if reader.r2_body != nil {
+		_ = reader.r2_body.Close()
+		reader.r2_body = nil
+	}
+}
+
+func (reader *File_blob_reader) Read_r2(target []byte) (int, error) {
+	if reader.r2_body == nil {
+		body, err := reader.r2_config.Open(reader.r2_key, reader.offset)
+		if err != nil {
+			log.Printf("[R2] %s read failed: %v", reader.doc_name, err)
+			return 0, err
+		}
+		reader.r2_body = body
+	}
+
+	read_size, err := reader.r2_body.Read(target)
+	reader.offset += int64(read_size)
+	if err == io.EOF && reader.offset < reader.size {
+		err = io.ErrUnexpectedEOF
+	}
+	return read_size, err
 }
 
 func (reader *File_blob_reader) Load_chunk(chunk_index int) error {

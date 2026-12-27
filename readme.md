@@ -16,7 +16,8 @@ Google sign-in, OIDC sign-in, hybrid search and MCP are off by default. Configur
 
 - **Google sign-in and registration:** Visitors register by choosing a nickname after Google authentication. Email addresses are not collected. The callback URL to register with Google is `https://<wiki address>/login/google/callback`.
 - **OpenID Connect (OIDC) sign-in and registration:** Connects a standard OIDC provider such as Keycloak or Auth0. Enter the login button name, issuer URL, client ID, client secret and redirect URI. The callback URL to register with the provider is `https://<wiki address>/login/oidc/callback`. The provider must support discovery and the userinfo endpoint. Email addresses are not collected. Changing the issuer URL disconnects accounts linked through the previous one.
-- **Qdrant hybrid search:** Full-text searches look up meaning (vectors) and keywords (BM25) together and merge the results. Documents are split into chunks, not summarized. Requires Qdrant 1.17 or later and an OpenAI-compatible embedding API. Title search works as in the original.
+- **Qdrant hybrid search:** Full-text searches look up meaning (vectors) and keywords (BM25) together and merge the results. The default search page lists title matches first, followed by these results. Documents are split into chunks, not summarized. Requires Qdrant 1.17 or later and an OpenAI-compatible embedding API. Title search works as in the original.
+- **Cloudflare R2 file storage:** Uploaded files can be kept in an R2 bucket instead of the database. See [File storage](#file-storage).
 - **MCP server:** AI tools can search, read, create and edit documents at `/api/mcp` with a bot key. The default limit is 60 requests per minute per user, of which 10 may create or edit. Owners and administrators are not limited. Creating and editing require the `api_edit` permission.
 - **New default skin `gamewiki`:** Supports desktop and mobile, in light and dark modes. The original `ringo` skin can be selected in the main settings.
 
@@ -217,12 +218,14 @@ Always back up the database and configuration files before migrating an existing
 
 ## File storage
 
-Uploaded files can be stored in the `database` or on `local disk`, selected in the admin setting `File storage`.
+Uploaded files can be stored in the `database`, on `local disk` or in `Cloudflare R2`, selected in the admin setting `File storage`.
 
 - New installations default to `database`. Existing installations keep `local disk` unless the setting is changed.
 - Changing the storage mode does not migrate existing files, but files stored in the previous mode remain readable.
 - Database storage increases size by about 33% due to base64 encoding, growing the database and its backups. When the SQLite/Turso automatic backup (`back_up`) is enabled, uploaded files are included in the backup.
-- Wikis with large media (e.g. videos) should use `local disk`.
+- Wikis with large media (e.g. videos) should use `local disk` or `Cloudflare R2`.
+- For R2, create a bucket and an R2 API token with Object Read & Write permission for it, then enter the S3 API endpoint, bucket name, access key ID and secret access key below `File storage`. Keep the bucket private; the wiki reads files from it and serves them after checking permissions.
+- The automatic backup does not include files stored in R2. The database only keeps references to them, so keep both the bucket and the database.
 
 ## Current status
 

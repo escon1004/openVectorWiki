@@ -135,6 +135,10 @@ func Setting_main_fields() []setting_field {
 		{name: "frontpage_type", default_value: "document"},
 		{name: "upload", default_value: "2"},
 		{name: "file_storage", default_value: ""},
+		{name: "r2_endpoint", default_value: ""},
+		{name: "r2_bucket", default_value: ""},
+		{name: "r2_access_key_id", default_value: ""},
+		{name: "r2_secret_access_key", default_value: ""},
 		{name: "skin", default_value: ""},
 		{name: "reg", default_value: ""},
 		{name: "ip_view", default_value: ""},
@@ -335,9 +339,18 @@ func View_setting_main_data(db *sql.DB, config tool.Config, values map[string]st
 	file_storage_labels := map[string]string{
 		"":   lang("file_storage_local"),
 		"db": lang("file_storage_db"),
+		"r2": "Cloudflare R2",
 	}
-	data.WriteString(`<select id="file_storage" name="file_storage">` + Setting_options(values["file_storage"], []string{"", "db"}, file_storage_labels) + `</select>` + Main_hr())
+	data.WriteString(`<select id="file_storage" name="file_storage">` + Setting_options(values["file_storage"], []string{"", "db", "r2"}, file_storage_labels) + `</select>` + Main_hr())
 	data.WriteString(`<span>` + lang("file_storage_db_warning") + `</span>` + Main_hr())
+	data.WriteString(`<label for="r2_endpoint">` + lang("r2_endpoint") + `</label>` + Main_hr())
+	data.WriteString(Setting_input("r2_endpoint", values["r2_endpoint"], "text", "https://<account id>.r2.cloudflarestorage.com") + Main_hr())
+	data.WriteString(`<label for="r2_bucket">` + lang("r2_bucket") + `</label>` + Main_hr())
+	data.WriteString(Setting_input("r2_bucket", values["r2_bucket"], "text") + Main_hr())
+	data.WriteString(`<label for="r2_access_key_id">` + lang("r2_access_key_id") + `</label>` + Main_hr())
+	data.WriteString(Setting_input("r2_access_key_id", values["r2_access_key_id"], "text") + Main_hr())
+	data.WriteString(`<label for="r2_secret_access_key">` + lang("r2_secret_access_key") + `</label>` + Main_hr())
+	data.WriteString(Setting_input("r2_secret_access_key", "", "password") + Main_hr())
 	data.WriteString(`<label><input type="checkbox" name="history_recording_off" ` + Setting_checked(values["history_recording_off"]) + `> ` + lang("set_history_recording_off") + `</label>` + Main_hr())
 	data.WriteString(`<label><input type="checkbox" name="move_with_redirect" ` + Setting_checked(values["move_with_redirect"]) + `> ` + lang("move_with_redirect") + ` (` + lang("not_working") + `)</label>` + Main_hr())
 	data.WriteString(`<label for="slow_thread">` + lang("slow_thread") + ` (` + lang("second") + `) (` + lang("off") + ` : ` + lang("empty") + `)</label>` + Main_hr())
