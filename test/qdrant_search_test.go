@@ -80,11 +80,13 @@ func Test_qdrant_hybrid_search_live(t *testing.T) {
 	}
 
 	embedding_fail := atomic.Bool{}
+	embedding_count := atomic.Int32{}
 	embedding_server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		if embedding_fail.Load() {
 			writer.WriteHeader(http.StatusServiceUnavailable)
 			return
 		}
+		embedding_count.Add(1)
 		body := struct {
 			Input []string `json:"input"`
 		}{}
@@ -92,9 +94,11 @@ func Test_qdrant_hybrid_search_live(t *testing.T) {
 		data := []any{}
 		for index, text := range body.Input {
 			vector := make([]float32, 16)
-			hash := fnv.New32a()
-			_, _ = hash.Write([]byte(text))
-			vector[2+hash.Sum32()%14] = 0.1
+			if !strings.Contains(text, "살라딘") && !strings.Contains(text, "예루살렘") && !strings.Contains(text, "술탄") && !strings.Contains(text, "이집트") && !strings.Contains(text, "비잔티움") {
+				hash := fnv.New32a()
+				_, _ = hash.Write([]byte(text))
+				vector[2+hash.Sum32()%14] = 0.1
+			}
 			if strings.Contains(text, "십자군") || strings.Contains(text, "중세 전쟁") {
 				vector[0] = 1
 			} else {
@@ -183,7 +187,7 @@ func Test_qdrant_hybrid_search_live(t *testing.T) {
 	embedding_fail.Store(false)
 
 	exec("update data set data = ? where title = '살라딘'", strings.Repeat("비잔티움 이야기\n", 300))
-	if err := tool.Qdrant_document_sync(db, config, "살라딘", true); err != nil {
+	if err := tool.Qdrant_document_list_sync(db, config, []string{"살라딘"}); err != nil {
 		t.Fatal(err)
 	}
 	if result := search("비잔티움"); len(result) == 0 || result[0] != "살라딘" {
@@ -195,12 +199,27 @@ func Test_qdrant_hybrid_search_live(t *testing.T) {
 	if err != nil || len(changed) != 2 {
 		t.Fatalf("changed = %v, %v", changed, err)
 	}
-	for _, title := range changed {
-		if err := tool.Qdrant_document_sync(db, config, title, true); err != nil {
-			t.Fatal(err)
-		}
+	if err := tool.Qdrant_document_list_sync(db, config, changed); err != nil {
+		t.Fatal(err)
 	}
 	if changed, err = tool.Qdrant_changed_title_list(db, config); err != nil || len(changed) != 0 {
 		t.Fatalf("stale points remain: %v, %v", changed, err)
+	}
+
+	title_list := []string{}
+	for index := 0; index < 60; index++ {
+		title := fmt.Sprintf("묶음 %d", index)
+		title_list = append(title_list, title)
+		exec("insert into data (title, data) values (?, '짧은 문서')", title)
+	}
+	embedding_count.Store(0)
+	if err := tool.Qdrant_document_list_sync(db, config, title_list); err != nil {
+		t.Fatal(err)
+	}
+	if count := embedding_count.Load(); count != 2 {
+		t.Fatalf("embedding requests = %d", count)
+	}
+	if changed, err = tool.Qdrant_changed_title_list(db, config); err != nil || len(changed) != 0 {
+		t.Fatalf("batched documents are not indexed: %v, %v", changed, err)
 	}
 }

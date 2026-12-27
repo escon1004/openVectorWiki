@@ -41,6 +41,7 @@ func Setting_external_fields() []setting_field {
 		{name: "qdrant_url"},
 		{name: "qdrant_api_key"},
 		{name: "qdrant_collection", default_value: tool.Qdrant_default_collection},
+		{name: "qdrant_index_minute", default_value: strconv.Itoa(tool.Qdrant_default_index_minute)},
 		{name: "embedding_url"},
 		{name: "embedding_model"},
 		{name: "embedding_api_key"},
@@ -133,6 +134,8 @@ func View_setting_external_data(db *sql.DB, config tool.Config, values map[strin
 	data.WriteString(Setting_input("qdrant_api_key", "", "password") + Main_hr())
 	data.WriteString(`<label for="qdrant_collection">` + lang("qdrant_collection") + `</label>` + Main_hr())
 	data.WriteString(Setting_input("qdrant_collection", values["qdrant_collection"], "text") + Main_hr())
+	data.WriteString(`<label for="qdrant_index_minute">` + lang("qdrant_index_minute") + `</label>` + Main_hr())
+	data.WriteString(Setting_input("qdrant_index_minute", values["qdrant_index_minute"], "number") + Main_hr())
 	data.WriteString(`<label for="embedding_url">` + lang("embedding_url") + `</label>` + Main_hr())
 	data.WriteString(Setting_input("embedding_url", values["embedding_url"], "text", "https://api.openai.com/v1") + Main_hr())
 	data.WriteString(`<label for="embedding_model">` + lang("embedding_model") + `</label>` + Main_hr())

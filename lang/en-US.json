@@ -1345,6 +1345,7 @@
     "qdrant_url": "Qdrant URL",
     "qdrant_api_key": "Qdrant API key",
     "qdrant_collection": "Qdrant collection name",
+    "qdrant_index_minute": "Indexing interval (minutes)",
     "embedding_url": "Embedding API URL (OpenAI compatible)",
     "embedding_model": "Embedding model",
     "embedding_api_key": "Embedding API key",

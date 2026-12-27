@@ -41,22 +41,27 @@ func Qdrant_enqueue(title string) {
 	qdrant_pending_lock.Lock()
 	qdrant_pending[title] = struct{}{}
 	qdrant_pending_lock.Unlock()
-	Qdrant_wake()
 }
 
-func Qdrant_pending_take() (string, bool) {
+func Qdrant_pending_take(single bool) []string {
 	qdrant_pending_lock.Lock()
 	defer qdrant_pending_lock.Unlock()
+	title_list := []string{}
 	for title := range qdrant_pending {
 		delete(qdrant_pending, title)
-		return title, true
+		title_list = append(title_list, title)
+		if single {
+			break
+		}
 	}
-	return "", false
+	return title_list
 }
 
-func Qdrant_pending_return(title string) {
+func Qdrant_pending_return(title_list []string) {
 	qdrant_pending_lock.Lock()
-	qdrant_pending[title] = struct{}{}
+	for _, title := range title_list {
+		qdrant_pending[title] = struct{}{}
+	}
 	qdrant_pending_lock.Unlock()
 }
 
@@ -74,10 +79,8 @@ func Qdrant_reconcile(db *sql.DB, config Qdrant_config) error {
 	if err != nil {
 		return err
 	}
-	for index, title := range title_list {
-		if err := Qdrant_document_sync(db, config, title, index == len(title_list)-1); err != nil {
-			return err
-		}
+	if err := Qdrant_document_list_sync(db, config, title_list); err != nil {
+		return err
 	}
 	if len(title_list) > 0 {
 		remaining, err := Qdrant_changed_title_list(db, config)
@@ -93,30 +96,31 @@ func Qdrant_reconcile(db *sql.DB, config Qdrant_config) error {
 	return nil
 }
 
-func Qdrant_worker_run() error {
+func Qdrant_worker_run(single bool) (time.Duration, error) {
 	db := DB_connect()
 	defer DB_close(db)
+	interval := time.Duration(Mcp_rpm(db, "qdrant_index_minute", Qdrant_default_index_minute)) * time.Minute
 
 	for {
 		config, enabled := Qdrant_config_load(db)
 		if !enabled {
 			qdrant_ready_collection.Store("")
 			Qdrant_pending_clear()
-			return nil
+			return interval, nil
 		}
 		if !Qdrant_ready(config) {
 			if err := Qdrant_reconcile(db, config); err != nil {
-				return err
+				return interval, err
 			}
 		}
 
-		title, exists := Qdrant_pending_take()
-		if !exists {
-			return nil
+		title_list := Qdrant_pending_take(single)
+		if len(title_list) == 0 {
+			return interval, nil
 		}
-		if err := Qdrant_document_sync(db, config, title, true); err != nil {
-			Qdrant_pending_return(title)
-			return err
+		if err := Qdrant_document_list_sync(db, config, title_list); err != nil {
+			Qdrant_pending_return(title_list)
+			return interval, err
 		}
 	}
 }
@@ -127,15 +131,26 @@ func Qdrant_start() {
 	}
 	go func() {
 		delay := qdrant_retry_initial
+		retry := false
+		interval := time.Duration(0)
+		run := func() (err error) {
+			interval, err = Qdrant_worker_run(retry)
+			return err
+		}
 		for {
-			if err := Search_index_attempt(Qdrant_worker_run); err != nil {
+			if err := Search_index_attempt(run); err != nil {
 				log.Printf("[QDRANT] indexing failed: %v; retrying in %s", err, delay)
 				time.Sleep(delay)
 				delay = min(delay*2, qdrant_retry_max)
+				retry = true
 				continue
 			}
 			delay = qdrant_retry_initial
-			<-qdrant_signal
+			retry = false
+			select {
+			case <-qdrant_signal:
+			case <-time.After(interval):
+			}
 		}
 	}()
 }

@@ -18,6 +18,7 @@ import (
 )
 
 const Qdrant_default_collection = "opennamu"
+const Qdrant_default_index_minute = 5
 const qdrant_index_version = "1"
 const qdrant_index_timeout = 60 * time.Second
 const qdrant_search_timeout = 5 * time.Second
@@ -196,61 +197,81 @@ func Qdrant_data_hash(data string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func Qdrant_document_sync(db *sql.DB, config Qdrant_config, title string, wait bool) error {
-	wait_query := "?wait=" + strconv.FormatBool(wait)
-	title_filter := map[string]any{"key": "title", "match": map[string]any{"value": title}}
+type qdrant_index_batch struct {
+	config      Qdrant_config
+	text_list   []string
+	point_list  []map[string]any
+	filter_list []any
+}
 
-	data := ""
-	err := db.QueryRow(DB_change("select coalesce(data, '') from data where title = ?"), title).Scan(&data)
-	if errors.Is(err, sql.ErrNoRows) {
-		return config.Request(http.MethodPost, "/points/delete"+wait_query, map[string]any{
-			"filter": map[string]any{"must": []any{title_filter}},
-		}, nil, qdrant_index_timeout)
-	}
-	if err != nil {
-		return err
-	}
-
-	hash := Qdrant_data_hash(data)
-	chunk_list := Qdrant_chunk_list(data)
-	for start := 0; start < len(chunk_list); start += qdrant_batch_size {
-		end := min(start+qdrant_batch_size, len(chunk_list))
-		text_list := []string{}
-		for _, chunk := range chunk_list[start:end] {
-			text_list = append(text_list, Qdrant_chunk_index_text(title, chunk))
-		}
-		vector_list, err := config.Embed(text_list, qdrant_index_timeout)
+func (batch *qdrant_index_batch) Send() error {
+	if len(batch.text_list) > 0 {
+		vector_list, err := batch.config.Embed(batch.text_list, qdrant_index_timeout)
 		if err != nil {
 			return err
 		}
-
-		point_list := []any{}
-		for index, text := range text_list {
-			point_list = append(point_list, map[string]any{
-				"id": Qdrant_point_id(title, start+index),
-				"vector": map[string]any{
-					"dense": vector_list[index],
-					"bm25":  Qdrant_sparse_make(text, false),
-				},
-				"payload": map[string]any{
-					"title": title,
-					"chunk": start + index,
-					"total": len(chunk_list),
-					"hash":  hash,
-				},
-			})
+		for index, text := range batch.text_list {
+			batch.point_list[index]["vector"] = map[string]any{
+				"dense": vector_list[index],
+				"bm25":  Qdrant_sparse_make(text, false),
+			}
 		}
-		if err := config.Request(http.MethodPut, "/points"+wait_query, map[string]any{"points": point_list}, nil, qdrant_index_timeout); err != nil {
+		if err := batch.config.Request(http.MethodPut, "/points?wait=true", map[string]any{"points": batch.point_list}, nil, qdrant_index_timeout); err != nil {
 			return err
 		}
 	}
+	if len(batch.filter_list) > 0 {
+		if err := batch.config.Request(http.MethodPost, "/points/delete?wait=true", map[string]any{
+			"filter": map[string]any{"should": batch.filter_list},
+		}, nil, qdrant_index_timeout); err != nil {
+			return err
+		}
+	}
+	*batch = qdrant_index_batch{config: batch.config}
+	return nil
+}
 
-	return config.Request(http.MethodPost, "/points/delete"+wait_query, map[string]any{
-		"filter": map[string]any{
-			"must":     []any{title_filter},
-			"must_not": []any{map[string]any{"key": "hash", "match": map[string]any{"value": hash}}},
-		},
-	}, nil, qdrant_index_timeout)
+func Qdrant_document_list_sync(db *sql.DB, config Qdrant_config, title_list []string) error {
+	batch := qdrant_index_batch{config: config}
+	for _, title := range title_list {
+		filter := map[string]any{"must": []any{map[string]any{"key": "title", "match": map[string]any{"value": title}}}}
+
+		data := ""
+		err := db.QueryRow(DB_change("select coalesce(data, '') from data where title = ?"), title).Scan(&data)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		if err == nil {
+			hash := Qdrant_data_hash(data)
+			filter["must_not"] = []any{map[string]any{"key": "hash", "match": map[string]any{"value": hash}}}
+			chunk_list := Qdrant_chunk_list(data)
+			for index, chunk := range chunk_list {
+				if len(batch.text_list) >= qdrant_batch_size {
+					if err := batch.Send(); err != nil {
+						return err
+					}
+				}
+				batch.text_list = append(batch.text_list, Qdrant_chunk_index_text(title, chunk))
+				batch.point_list = append(batch.point_list, map[string]any{
+					"id": Qdrant_point_id(title, index),
+					"payload": map[string]any{
+						"title": title,
+						"chunk": index,
+						"total": len(chunk_list),
+						"hash":  hash,
+					},
+				})
+			}
+		}
+
+		batch.filter_list = append(batch.filter_list, filter)
+		if len(batch.filter_list) >= qdrant_batch_size {
+			if err := batch.Send(); err != nil {
+				return err
+			}
+		}
+	}
+	return batch.Send()
 }
 
 type qdrant_index_state struct {

@@ -1261,6 +1261,7 @@
     "qdrant_url": "Qdrant URL",
     "qdrant_api_key": "Qdrant APIキー",
     "qdrant_collection": "Qdrantコレクション名",
+    "qdrant_index_minute": "索引の間隔(分)",
     "embedding_url": "埋め込みAPI URL (OpenAI互換)",
     "embedding_model": "埋め込みモデル",
     "embedding_api_key": "埋め込みAPIキー",

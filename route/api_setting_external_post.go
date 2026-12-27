@@ -70,7 +70,7 @@ func Api_setting_external_post(config tool.Config, form map[string]string) *tool
 	if form["qdrant_enable"] != "" && (form["qdrant_url"] == "" || form["embedding_url"] == "" || form["embedding_model"] == "") {
 		return tool.Api_error_general("invalid data")
 	}
-	for name, default_value := range map[string]int{"mcp_rpm": tool.Mcp_default_rpm, "mcp_write_rpm": tool.Mcp_default_write_rpm} {
+	for name, default_value := range map[string]int{"qdrant_index_minute": tool.Qdrant_default_index_minute, "mcp_rpm": tool.Mcp_default_rpm, "mcp_write_rpm": tool.Mcp_default_write_rpm} {
 		limit, valid := tool.Mcp_rpm_parse(form[name], default_value)
 		if !valid {
 			return tool.Api_error_general("invalid data")

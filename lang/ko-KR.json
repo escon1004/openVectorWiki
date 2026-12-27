@@ -1260,6 +1260,7 @@
     "qdrant_url": "Qdrant 주소",
     "qdrant_api_key": "Qdrant API 키",
     "qdrant_collection": "Qdrant 컬렉션 이름",
+    "qdrant_index_minute": "색인 주기(분)",
     "embedding_url": "임베딩 API 주소 (OpenAI 호환)",
     "embedding_model": "임베딩 모델",
     "embedding_api_key": "임베딩 API 키",
