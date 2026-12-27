@@ -1103,7 +1103,10 @@ func Init_altcha_secret_key(db *sql.DB) {
 	log.Printf("[CAPTCHA] ALTCHA secret key was empty; generated a new key")
 }
 
+const auth_default_version = 20261221
+
 func Always_init(db *sql.DB, version string) {
+	old_version := Str_to_int(Get_setting_value_exact(db, "ver", "", ""))
 
 	if err := DB_transaction(db, func(tx *sql.Tx) error {
 		if _, err := tx.Exec(DB_change("delete from other where name = \"ver\"")); err != nil {
@@ -1160,56 +1163,33 @@ func Always_init(db *sql.DB, version string) {
 		`insert into alist (name, acl) values ("owner", "owner")`,
 	)
 
-	for _, auth_data := range [][]string{{"admin", "admin"}, {"user", "user"}, {"ip", "ip"}} {
+	auth_exists := map[string]bool{}
+	if old_version >= auth_default_version {
+		for _, name := range List_auth(db) {
+			auth_exists[name] = true
+		}
+	}
+	for _, auth_data := range [][]string{
+		{"admin", "admin"}, {"user", "user"}, {"ip", "ip"}, {"ip", "image_view"},
+		{"ban", "view"}, {"ban", "login_available"}, {"ban", "image_view"},
+		{"ban_without_login", "view"}, {"ban_without_login", "image_view"}, {"ban_without_site", "nothing"},
+		{"email_verified", "email_verified"}, {"up_to_level_10", "up_to_level_10"}, {"up_to_level_3", "up_to_level_3"},
+		{"trust_a", "trust_a"}, {"trust_b", "trust_b"}, {"trust_c", "trust_c"}, {"trust_d", "trust_d"},
+	} {
 		acl := ""
-		Query_row_DB(
+		if auth_exists[auth_data[0]] || Query_row_DB(
 			db,
 			"select acl from alist where name = ? and acl = ? limit 1",
 			[]any{&acl},
-			auth_data[0],
-			auth_data[1],
-		)
-		if acl == "" {
-			Exec_DB(
-				db,
-				"insert into alist (name, acl) values (?, ?)",
-				auth_data[0],
-				auth_data[1],
-			)
+			auth_data[0], auth_data[1],
+		) {
+			continue
 		}
-	}
-
-	for _, ban_data := range [][]string{{"ip", "image_view"}, {"ban", "view"}, {"ban", "login_available"}, {"ban", "image_view"}, {"ban_without_login", "view"}, {"ban_without_login", "image_view"}, {"ban_without_site", "nothing"}} {
-		ban_acl := ""
-		Query_row_DB(
+		Exec_DB(
 			db,
-			"select acl from alist where name = ? and acl = ? limit 1",
-			[]any{&ban_acl},
-			ban_data[0], ban_data[1],
+			"insert into alist (name, acl) values (?, ?)",
+			auth_data[0], auth_data[1],
 		)
-		if ban_acl == "" {
-			Exec_DB(
-				db,
-				"insert into alist (name, acl) values (?, ?)",
-				ban_data[0], ban_data[1],
-			)
-		}
-	}
-	for _, trust_name := range []string{"email_verified", "up_to_level_10", "up_to_level_3", "trust_a", "trust_b", "trust_c", "trust_d"} {
-		trust_acl := ""
-		Query_row_DB(
-			db,
-			"select acl from alist where name = ? and acl = ? limit 1",
-			[]any{&trust_acl},
-			trust_name, trust_name,
-		)
-		if trust_acl == "" {
-			Exec_DB(
-				db,
-				"insert into alist (name, acl) values (?, ?)",
-				trust_name, trust_name,
-			)
-		}
 	}
 	Init_rankup_conditions(db)
 	Init_bbs_comment_count(db)
