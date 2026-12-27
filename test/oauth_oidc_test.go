@@ -102,6 +102,10 @@ func Test_oidc_login(t *testing.T) {
 	if !strings.Contains(page, "/login/oidc") || !strings.Contains(page, "&lt;b&gt;Blue&lt;/b&gt;") || strings.Contains(page, "<b>Blue</b>") {
 		t.Fatal("login button name is missing or not escaped")
 	}
+	register_page := route.View_login_register(new_config())
+	if !strings.Contains(register_page, "/login/oidc") || !strings.Contains(register_page, "name=\"password_check\"") {
+		t.Fatal("registration page lacks the login button or the password check")
+	}
 
 	config := new_config()
 	if result := login(config); result.Next != "register" {

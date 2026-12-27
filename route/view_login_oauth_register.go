@@ -29,19 +29,12 @@ func View_login_oauth_register(config tool.Config, provider string, values url.V
 	if contract != "" {
 		contract += `<hr class="main_hr">`
 	}
-	id_label := tool.Get_language(db, "id", true)
-	body := `<form method="post">` + contract +
-		`<label for="register_id">` + id_label + `</label> ` +
-		`<input id="register_id" class="__ON_INPUT__" placeholder="` + id_label + `" name="id" type="text">` +
-		`<hr class="main_hr">`
+	form := contract + Login_form_field("register_id", tool.Get_language(db, "id", true), "id", "text", "username", "")
 	if tool.Invite_required(db) {
-		invite_label := tool.Get_language(db, "invite", true)
-		body += `<label for="register_invite">` + invite_label + `</label> ` +
-			`<input id="register_invite" class="__ON_INPUT__" placeholder="` + invite_label + `" name="invite" type="text">` +
-			`<hr class="main_hr">`
+		form += Login_form_field("register_invite", tool.Get_language(db, "invite", true), "invite", "text", "off", "")
 	}
-	body += tool.Get_captcha_ui(db, config) +
-		`<button class="__ON_BUTTON__" type="submit">` + tool.Get_language(db, "register", true) + `</button></form>`
+	form += tool.Get_captcha_ui(db, config) +
+		`<button class="__ON_BUTTON__" type="submit">` + tool.Get_language(db, "register_submit", true) + `</button>`
 
-	return User_form_page(db, config, tool.Get_language(db, "register", true), body)
+	return User_form_page(db, config, tool.Get_language(db, "register", true), Login_form_page(form, ""))
 }

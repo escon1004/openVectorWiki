@@ -133,8 +133,6 @@ article#title { display: flex; align-items: flex-start; justify-content: space-b
 .opennamu_main input, .opennamu_main textarea, .opennamu_main select, .opennamu_main button { padding: 10px 14px; border: 1px solid var(--gw_line); border-radius: 8px; background: var(--gw_bg); color: var(--gw_ink); font: 400 15px/1.5 var(--gw_font); }
 .opennamu_main select, .opennamu_main button { max-width: 100%; }
 .opennamu_main form:not(:has(textarea)) input:not([type="checkbox"], [type="radio"]) { max-width: 640px; }
-.opennamu_main a[href="/login/google"], .opennamu_main a[href="/login/oidc"] { display: inline-block; padding: 9px 18px; border: 1px solid var(--gw_line); border-radius: 8px; color: var(--gw_ink); font-weight: 600; }
-.opennamu_main a[href="/login/google"]:hover, .opennamu_main a[href="/login/oidc"]:hover { background: var(--gw_soft); text-decoration: none; }
 .opennamu_main textarea { font-family: Consolas, "D2Coding", "Malgun Gothic", monospace; }
 .opennamu_main input:focus, .opennamu_main textarea:focus, .opennamu_main select:focus { border-color: var(--gw_accent); outline: 1px solid var(--gw_accent); }
 .opennamu_main input[type="checkbox"], .opennamu_main input[type="radio"] { width: 17px; height: 17px; padding: 0; vertical-align: -3px; accent-color: var(--gw_accent); }
@@ -142,6 +140,26 @@ article#title { display: flex; align-items: flex-start; justify-content: space-b
 .opennamu_main button:hover { background: var(--gw_soft); }
 .opennamu_main #opennamu_save_button, .opennamu_main form button[type="submit"] { border-color: var(--gw_accent); background: var(--gw_accent); color: var(--gw_bg); font-weight: 700; }
 .opennamu_main #opennamu_save_button:hover, .opennamu_main form button[type="submit"]:hover { background: var(--gw_accent_deep); }
+
+.gw_shell:has(.opennamu_login) { display: block; max-width: 440px; padding: 56px 20px 72px; }
+.gw_shell:has(.opennamu_login) .gw_left { display: none; }
+.gw_shell:has(.opennamu_login) #title { display: flex; align-items: baseline; }
+.gw_shell:has(.opennamu_login) #title h1 { font-size: 34px; }
+.gw_shell:has(.opennamu_login) #menu { margin: 0; font-size: 15px; font-weight: 600; }
+.gw_shell:has(.opennamu_login) #menu .menu_item_link { margin: 0; padding: 0; color: var(--gw_accent); }
+.gw_shell:has(.opennamu_login) #main_data { margin-top: 22px; padding-top: 0; border-top: 0; }
+.opennamu_login .main_hr { display: none; }
+.opennamu_login_field { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin-bottom: 18px; font-size: 14px; }
+.opennamu_login_field label { font-weight: 600; }
+.opennamu_login_hint { color: var(--gw_sub); font-size: 13px; }
+.opennamu_main .opennamu_login_field input { grid-column: 1 / -1; width: 100%; height: 48px; font-size: 16px; }
+.opennamu_login altcha-widget { --altcha-max-width: 100%; --altcha-border-radius: 8px; --altcha-border-color: var(--gw_line); display: block; margin: 2px 0 20px; }
+.opennamu_main .opennamu_login button[type="submit"] { width: 100%; height: 50px; font-size: 16px; }
+.opennamu_login_or { display: flex; align-items: center; gap: 16px; margin: 20px 0 16px; color: var(--gw_sub); font-size: 13px; }
+.opennamu_login_or::before, .opennamu_login_or::after { content: ""; flex: 1; height: 1px; background: var(--gw_line); }
+.opennamu_main .opennamu_login_provider { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; margin-top: 12px; padding: 0 12px; border: 1px solid light-dark(#747775, #8e918f); border-radius: 8px; background: light-dark(#fff, #131314); color: light-dark(#1f1f1f, #e3e3e3); font-size: 15px; font-weight: 600; }
+.opennamu_main .opennamu_login_provider:hover { background: var(--gw_soft); color: light-dark(#1f1f1f, #e3e3e3); text-decoration: none; }
+.opennamu_login_provider[href="/login/google"]::before { content: ""; width: 20px; height: 20px; background: url("/views/gamewiki/file/google.png.cache_v1") center / 20px 20px no-repeat; }
 
 .gw_filter { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-bottom: 18px; font-size: 14.5px; }
 .gw_filter a { color: var(--gw_sub); }
@@ -201,6 +219,8 @@ footer#footer a { color: inherit; }
 
     .gw_shell { display: block; padding: 22px 20px 48px; }
     .gw_left { display: none; }
+    .gw_shell:has(.opennamu_login) { padding-top: 28px; }
+    .gw_shell:has(.opennamu_login) #title h1 { font-size: 30px; }
     article#title { display: block; }
     #title h1 { font-size: 34px; }
     #title h1 sub { font-size: 14px; }

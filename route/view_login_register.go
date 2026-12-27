@@ -1,6 +1,9 @@
 package route
 
 import (
+	"strconv"
+	"strings"
+
 	"opennamu/route/tool"
 )
 
@@ -17,43 +20,36 @@ func View_login_register(config tool.Config) string {
 		contract += `<hr class="main_hr">`
 	}
 
-	password_length_limit := tool.Get_setting_value(db, "password_min_length", "", "")
-
-	if password_length_limit != "" {
-		password_length_limit = " (" + tool.Get_language(db, "password_min_length", true) + " : " + password_length_limit + ")"
+	password_hint := ""
+	password_length_limit := tool.Str_to_int(tool.Get_setting_value(db, "password_min_length", "", ""))
+	if password_length_limit > 0 {
+		password_hint = strings.ReplaceAll(tool.Get_language(db, "password_min_length_hint", false), "{}", strconv.Itoa(password_length_limit))
 	}
 
-	invite_input := `<hr class="main_hr">`
+	form := contract +
+		Login_form_field("register_id", tool.Get_language(db, "id", true), "id", "text", "username", "") +
+		Login_form_field("register_password", tool.Get_language(db, "password", true), "password", "password", "new-password", password_hint) +
+		Login_form_field("register_password_check", tool.Get_language(db, "password_confirm", true), "password_check", "password", "new-password", "")
 	if tool.Invite_required(db) && !tool.Check_permission(db, "user_manage", config.IP) {
-		invite_input += `<input id="register_invite" aria-label="` + tool.Get_language(db, "invite", true) + `" class="__ON_INPUT__" placeholder="` + tool.Get_language(db, "invite", true) + `" name="invite" type="text"><hr class="main_hr">`
+		form += Login_form_field("register_invite", tool.Get_language(db, "invite", true), "invite", "text", "off", "")
+	}
+	form += tool.Get_captcha_ui(db, config) +
+		`<button class="__ON_BUTTON__" type="submit">` + tool.Get_language(db, "register_submit", true) + `</button>`
+
+	providers := ""
+	menu := [][]any{{"user", tool.Get_language(db, "return", true)}}
+	if tool.IP_or_user(config.IP) {
+		providers = Login_provider_links(db)
+		menu = [][]any{{"login", tool.Get_language(db, "login", true)}}
 	}
 
 	return tool.Get_template(
 		db,
 		config,
 		tool.Get_language(db, "register", true),
-		`<form method="post">
-            `+contract+`
-
-            <input id="register_id" aria-label="`+tool.Get_language(db, "id", true)+`" class="__ON_INPUT__" placeholder="`+tool.Get_language(db, "id", true)+`" name="id" type="text">
-            <hr class="main_hr">
-
-            <input id="register_password" aria-label="`+tool.Get_language(db, "password", true)+`" class="__ON_INPUT__" placeholder="`+tool.Get_language(db, "password", true)+`" name="password" type="password">`+password_length_limit+`
-            <hr class="main_hr">
-
-            <input id="register_password_check" aria-label="`+tool.Get_language(db, "password_confirm", true)+`" class="__ON_INPUT__" placeholder="`+tool.Get_language(db, "password_confirm", true)+`" name="password_check" type="password">
-            `+invite_input+`
-
-            `+tool.Get_captcha_ui(db, config)+`
-
-            <button class="__ON_BUTTON__" type="submit">`+tool.Get_language(db, "save", true)+`</button>
-
-            `+tool.Get_http_warning(db)+`
-        </form>`,
+		Login_form_page(form, providers),
 		[]any{},
-		[][]any{
-			{"user", tool.Get_language(db, "return", true)},
-		},
+		menu,
 		map[string]string{},
 	)
 }
