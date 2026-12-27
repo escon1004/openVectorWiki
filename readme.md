@@ -1,40 +1,38 @@
-[(en-US)](./readme-en.md) | [(ko-KR)](./readme.md)
+[(en-US)](./readme.md) | [(ko-KR)](./readme-ko.md)
 
 # openVectorWiki
-[![Go 1.27 이상](https://img.shields.io/badge/go-%3E%3D1.27-blue.svg)](https://go.dev/)
-[![라이선스](https://img.shields.io/badge/license-BSD%203--Clause-lightgrey.svg)](./LICENSE)
+[![Go 1.27+](https://img.shields.io/badge/go-%3E%3D1.27-blue.svg)](https://go.dev/)
+[![LICENSE](https://img.shields.io/badge/license-BSD%203--Clause-lightgrey.svg)](./LICENSE)
 
-openVectorWiki는 [openNAMU](https://github.com/openNAMU/openNAMU)를 바탕으로 만든 Go 기반 위키 엔진입니다. Qdrant 기반 벡터/BM25 하이브리드 검색을 지원하며, MCP와 구글 로그인도 쓸 수 있습니다.
+openVectorWiki is a Go-based wiki engine built on [openNAMU](https://github.com/openNAMU/openNAMU). It supports Qdrant-based hybrid search (vector + BM25), along with MCP and Google sign-in.
 
-## 이 포크에서 바뀐 점
+## Changes in this fork
 
-[openNAMU](https://github.com/openNAMU/openNAMU) `beta` 브랜치(v4.24.1.2)를 바탕으로 게임 위키에 필요한 기능을 더했습니다. 아래 릴리즈 바이너리와 Docker Hub 이미지는 원본 openNAMU의 것이며, 이 포크의 변경 사항은 들어 있지 않습니다. 이 포크는 소스에서 빌드해야 합니다.
+This fork adds features for a game wiki on top of the [openNAMU](https://github.com/openNAMU/openNAMU) `beta` branch (v4.24.1.2). The release binaries and Docker Hub image below are those of the original openNAMU and do not include these changes. Build this fork from source.
 
-### 추가한 기능
+### Added
 
-구글 로그인, 하이브리드 검색, MCP는 기본으로 꺼져 있으며 `/setting/external`에서 설정합니다.
+Google sign-in, hybrid search and MCP are off by default. Configure them at `/setting/external`.
 
-- **구글 로그인과 가입:** 구글 인증 뒤 닉네임을 정하면 가입됩니다. 이메일은 받지 않습니다. 구글에 등록할 콜백 주소는 `https://<위키 주소>/login/google/callback`입니다.
-- **Qdrant 하이브리드 검색:** 본문을 검색할 때 의미(벡터)와 키워드(BM25)로 함께 찾아 결과를 합칩니다. 문서는 요약하지 않고 나눠서 색인합니다. Qdrant 1.17 이상과 OpenAI 호환 임베딩 API가 필요합니다. 제목 검색은 원본과 같습니다.
-- **MCP 서버:** AI 도구가 `/api/mcp`에서 봇 키로 문서를 검색하고 읽고 작성하고 편집할 수 있습니다. 사용자별로 분당 60회, 그중 작성과 편집은 10회까지가 기본값입니다. 작성과 편집에는 `api_edit` 권한이 필요합니다.
-- **새 기본 스킨 `gamewiki`:** PC와 모바일, 밝은 화면과 어두운 화면을 지원합니다. 기본 설정에서 원래 스킨 `ringo`로 바꿀 수 있습니다.
+- **Google sign-in and registration:** Visitors register by choosing a nickname after Google authentication. Email addresses are not collected. The callback URL to register with Google is `https://<wiki address>/login/google/callback`.
+- **Qdrant hybrid search:** Full-text searches look up meaning (vectors) and keywords (BM25) together and merge the results. Documents are split into chunks, not summarized. Requires Qdrant 1.17 or later and an OpenAI-compatible embedding API. Title search works as in the original.
+- **MCP server:** AI tools can search, read, create and edit documents at `/api/mcp` with a bot key. The default limit is 60 requests per minute per user, of which 10 may create or edit. Creating and editing require the `api_edit` permission.
+- **New default skin `gamewiki`:** Supports desktop and mobile, in light and dark modes. The original `ringo` skin can be selected in the main settings.
 
-하이브리드 검색을 켜면 열람이 제한된 문서를 포함한 모든 문서 내용과 방문자의 검색어가 임베딩 서버로 전송됩니다. 검색 결과는 열람 권한에 따라 걸러집니다.
+When hybrid search is on, the contents of all documents, including those with restricted access, and visitors' search terms are sent to the embedding server. Search results are filtered by read permission.
 
-### 고친 부분
+### Fixed
 
-- **비밀번호:** 새 비밀번호를 bcrypt로 저장합니다. 기존 계정은 다음 로그인 때 자동으로 바뀌며, 바뀐 계정은 원본 openNAMU에서 로그인할 수 없습니다.
-- **SQLite:** 요청이 겹칠 때 `database is locked` 오류가 나던 문제를 고쳤습니다.
-- **편집기:** Monaco 편집기의 언어 파일을 불러오지 못하던 문제를 고쳤습니다.
-- **가입 승인:** 승인할 때 이름 중복을 다시 확인해 기존 계정이 덮어써지지 않게 했습니다.
+- **Passwords:** New passwords are stored with bcrypt. Existing accounts are converted at their next login, after which they can no longer log in on the original openNAMU.
+- **SQLite:** Fixed `database is locked` errors under concurrent requests.
+- **Editor:** Fixed the Monaco editor failing to load its language files.
+- **Registration approval:** Names are checked again on approval so that an existing account cannot be overwritten.
 
-## 시작하기
+## Getting Started
 
-릴리즈 페이지에서 사용하는 운영체제와 아키텍처에 맞는 바이너리를 내려받아 실행할 수 있습니다.
+Download the binary for your operating system and architecture from the [Releases page](https://github.com/openNAMU/openNAMU/releases).
 
-[릴리즈 페이지](https://github.com/openNAMU/openNAMU/releases)에서 다음 파일 중 하나를 내려받으세요.
-
-| 운영체제 | 바이너리 |
+| Operating system | Binary |
 | --- | --- |
 | Linux amd64 | main.amd64.bin |
 | Linux arm64 | main.arm64.bin |
@@ -50,7 +48,7 @@ openVectorWiki는 [openNAMU](https://github.com/openNAMU/openNAMU)를 바탕으�
 
 ### Docker Hub
 
-이미지는 `linux/amd64`, `linux/arm64`를 지원합니다. `latest`는 정식 릴리즈에만 갱신되므로 버전을 고정하려면 버전 태그를 사용하세요.
+The image publishes `linux/amd64` and `linux/arm64` builds. The `latest` tag follows stable releases; use a version tag to pin a release.
 
 ```sh
 docker run -d --name opennamu --restart unless-stopped \
@@ -59,126 +57,19 @@ docker run -d --name opennamu --restart unless-stopped \
   opennamu/opennamu:latest
 ```
 
-`/data` 볼륨에 DB, `data/set.json`, 업로드 파일 등 실행 중 생성되는 데이터가 저장됩니다. 새 이미지로 컨테이너를 교체할 때도 이 볼륨을 유지하세요. 이미지는 UID/GID `10001`로 실행됩니다. Docker named volume은 바로 사용할 수 있지만, 호스트 디렉터리를 bind mount할 때는 해당 UID가 쓸 수 있어야 합니다. 컨테이너에서는 openNAMU 자체 바이너리 업데이트 대신 새 이미지를 받아 교체하세요.
+The `/data` volume stores the database, `data/set.json`, uploaded files, and other runtime data. Keep it when replacing the container with a newer image. The image runs as UID/GID `10001`; named Docker volumes are ready to use, while a bind-mounted directory must be writable by that ID. Container upgrades should use a new image rather than enabling openNAMU's in-place binary updater.
 
 ### Alpine Linux
 
-정제된 Linux 바이너리는 glibc 호환 런타임 라이브러리가 필요합니다. Alpine Linux는 musl libc를 사용하므로 추가 호환 패키지가 필요합니다.
+The prebuilt Linux binaries require glibc-compatible runtime libraries. Alpine Linux uses musl libc, so additional compatibility packages are required.
 
-SQLite는:
+For SQLite:
 
 ```sh
 apk add --no-cache gcompat
 ```
 
-Turso는:
-
-```sh
-apk add --no-cache gcompat libgcc
-```
-
-필요한 패키지를 설치한 후 표준 Linux 바이너리를 보통 그대로 실행하면 됩니다.
-
-이 지침은 Alpine Linux 3.19(amd64)에서 확인되었습니다. 다른 Alpine 버전과 arm64는 아직 확인되지 않았습니다.
-
-### Windows
-
-```powershell
-.\main.amd64.exe
-```
-
-기본 포트는 `3000`이며, 실행 시 첫 번째 인자로 변경할 수 있습니다.
-
-```bash
-./main.amd64.bin 3000
-```
-
-외부에서 접근하지 않고 같은 컴퓨터에서만 사용할 때는 `--localhost`를 추가합니다.
-
-```bash
-./main.amd64.bin --localhost
-./main.amd64.bin 3000 --localhost
-```
-
-서버가 정상적으로 시작되지 않을 때는 이머전시 툴을 실행할 수 있습니다.
-
-```bash
-./main.amd64.bin em
-```
-
-## 개발자용
-
-소스 코드를 수정하거나 직접 빌드하려는 경우에 참고하세요.
-
-### 클론
-
-아래 명령을 터미널(명령 프롬프트)에 입력하여 본 리포지토리를 클론할 수 있습니다.
-
-- 일반: `git clone -b stable https://github.com/openNAMU/openNAMU.git`
-- 베타: `git clone -b beta https://github.com/openNAMU/openNAMU.git`
-
-### 빌드 및 테스트
-
-소스에서 빌드하려면 Go 1.27 이상이 필요합니다.
-
-```bash
-./linux.sh linux_amd64
-```
-
-Windows에서는 다음 명령을 사용할 수 있습니다.
-
-```powershell
-.\windows.ps1 windows_amd64
-```
-
-직접 빌드하려면 다음 명령을 사용할 수 있습니다.
-
-```bash
-go build -o main .
-./main
-```
-
-변경 사항을 확인할 때는 다음 명령을 사용할 수 있습니다.
-
-```bash
-go test ./...
-go vet ./...
-```
-
-### 스킨 SCSS (선택)
-
-스킨의 CSS 경로와 같은 위치에 `.scss`(또는 `.sass`) 파일이 있고 `.css` 파일이 없으면, 서버 시작 시와 파일/import 변경 시 순수 Go Sass 컴파일러로 CSS를 생성해 제공합니다.
-
-- `@use`/`@import`는 해당 스킨 디렉터리 안에서만 허용됩니다.
-- 기존 `.css` 파일이 있으면 `.css`가 우선합니다.
-- `.cache_vN` 캐시를 쓰는 스킨은 SCSS를 바꿀 때 버전을 올리세요.
-- 바이너리에 내장된 기본 스킨은 컴파일된 CSS를 포함하므로 이 기능의 대상이 아닙니다.
-
-### Docker Hub 이미지 게시 (관리자)
-
-태그 릴리즈 워크플로는 바이너리 릴리즈가 성공한 뒤 멀티아키텍처 이미지를 게시합니다. 활성화하려면 GitHub Actions 저장소 변수 `DOCKERHUB_PUBLISH`를 `true`로 설정하고, Docker Hub 액세스 토큰을 `DOCKERHUB_TOKEN` 시크릿으로, 로그인 이름을 `DOCKERHUB_USERNAME` 시크릿으로 등록하세요. 필요하면 `DOCKERHUB_IMAGE` 변수에 소문자 `namespace/repository` 이름을 설정합니다. 기본 이미지는 `opennamu/opennamu`입니다. 버전 태그는 그대로 게시하고, 하이픈이 없는 정식 태그만 `latest`를 갱신합니다.
-
-## 데이터베이스 설정
-
-기본 설정은 `data/set.json`에서 지정합니다.
-
-```json
-{"db_type":"sqlite","db":"data"}
-```
-
-위 설정에서는 실행 디렉터리의 `data.db`를 SQLite 데이터베이스로 사용합니다. 설정이 없으면 SQLite의 `data.db`를 기본값으로 사용합니다.
-
-MySQL을 사용하려면 `data/set.json`을 다음처럼 작성하고 `data/mysql.json`에 접속 정보를 넣습니다.
-
-```json
-{"db_type":"mysql","db":"openNAMU"}
-```
-
-```json
-{"user":"username","password":"password","host":"127.0.0.1","port":"3306"}
-```
-
-PostgreSQL을 사용하려면 `db_type`을 `postgres`로 지정하고 `data/postgres.json`에 접속 정보를 넣습니다. 데이터베이스가 없으면 서버가 시작할 때 생성하므로 계정에 `CREATEDB` 권한이 필요합니다.
+For To use PostgreSQL, set `db_type` to `postgres` and put the connection details in `data/postgres.json`. When the database does not exist the server creates it on startup, so the role needs `CREATEDB`.
 
 ```json
 {"db_type":"postgres","db":"openNAMU"}
@@ -188,82 +79,193 @@ PostgreSQL을 사용하려면 `db_type`을 `postgres`로 지정하고 `data/post
 {"host":"127.0.0.1","port":"5432","user":"opennamu","password":"password","sslmode":"disable"}
 ```
 
-PostgreSQL은 `?` 플레이스홀더, `limit ?, ?`, `collate nocase`, `id + 0` 같은 SQLite/MySQL 문법을 서버가 자동으로 변환해 실행합니다. 대소문자 무시 비교에는 비결정적 ICU 콜레이션(`opennamu_ci`)을 사용하므로 PostgreSQL 12 이상이 필요합니다. 자동 백업(`back_up`)은 로컬 파일 DB에서만 동작합니다.
+SQLite/MySQL syntax such as `?` placeholders, `limit ?, ?`, `collate nocase` and `id + 0` is translated automatically for PostgreSQL. Case-insensitive comparisons use a non-deterministic ICU collation (`opennamu_ci`), so PostgreSQL 12 or newer is required. Automatic backup (`back_up`) only works for local file databases.
 
-Turso 엔진(로컬 파일)을 사용하려면 `db_type`을 `turso`로 지정합니다. 파일 이름은 SQLite와 같은 방식으로 해석되며, 서버나 네트워크 접속 없이 `data.db`를 Turso 임베디드 드라이버로 엽니다.
+Turso:
+
+```sh
+apk add --no-cache gcompat libgcc
+```
+
+After installing the required packages, run the standard Linux binary normally.
+
+These instructions were verified on Alpine Linux 3.19 (amd64). Other Alpine versions and arm64 have not yet been verified.
+
+### Windows
+
+```powershell
+.\main.amd64.exe
+```
+
+The default port is `3000`. It can be changed with the first argument.
+
+```bash
+./main.amd64.bin 3000
+```
+
+Add `--localhost` when the server should only be accessible from the same computer.
+
+```bash
+./main.amd64.bin --localhost
+./main.amd64.bin 3000 --localhost
+```
+
+If the server cannot start normally, run the emergency tool mode.
+
+```bash
+./main.amd64.bin em
+```
+
+## For developers
+
+Use this section when modifying the source code or building the project yourself.
+
+### Clone
+
+You can clone this repository by entering the following command at the terminal or command prompt:
+
+- Stable: `git clone -b stable https://github.com/openNAMU/openNAMU.git`
+- Beta: `git clone -b beta https://github.com/openNAMU/openNAMU.git`
+
+### Build and test
+
+Go 1.27 or later is required to build from source.
+
+```bash
+./linux.sh linux_amd64
+```
+
+On Windows, use the following commands:
+
+```powershell
+.\windows.ps1 windows_amd64
+```
+
+You can also build the server directly:
+
+```bash
+go build -o main .
+./main
+```
+
+Run the following checks before submitting changes:
+
+```bash
+go test ./...
+go vet ./...
+```
+
+### Skin SCSS (optional)
+
+If a skin has `.scss` (or `.sass`) next to the CSS path and no `.css` file exists, the server compiles it with a pure-Go Sass compiler at startup and when the source or an import changes.
+
+- `@use`/`@import` is restricted to the skin's own directory.
+- An existing `.css` file takes precedence.
+- Skins using `.cache_vN` should bump the version when SCSS changes.
+- Built-in skins embedded in the binary ship compiled CSS and are not targeted by this feature.
+
+### Docker Hub publishing (maintainers)
+
+The tag release workflow publishes a multi-platform image after the binary release succeeds. To enable it, set the GitHub Actions repository variable `DOCKERHUB_PUBLISH` to `true`, add the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets (use a Docker Hub access token), and, if needed, set `DOCKERHUB_IMAGE` to the lowercase `namespace/repository` image name. The default image is `opennamu/opennamu`. Version tags are published as-is; `latest` is only moved by tags without a prerelease suffix.
+
+## Database configuration
+
+The default database configuration is stored in `data/set.json`.
+
+```json
+{"db_type":"sqlite","db":"data"}
+```
+
+With this setting, SQLite uses `data.db` in the working directory. If no configuration exists, SQLite `data.db` is used by default.
+
+To use MySQL, set `data/set.json` as follows and put the connection details in `data/mysql.json`.
+
+```json
+{"db_type":"mysql","db":"openNAMU"}
+```
+
+```json
+{"user":"username","password":"password","host":"127.0.0.1","port":"3306"}
+```
+
+To use the Turso engine (local file), set `db_type` to `turso`. The file name is interpreted the same way as SQLite, and `data.db` is opened with the Turso embedded driver without any server or network connection.
 
 ```json
 {"db_type":"turso","db":"data"}
 ```
 
-`turso`를 선택하면 MVCC 저널 모드(`journal_mode = mvcc`)가 기본 적용되어 동시 쓰기 충돌이 완화됩니다. 단, MVCC는 아직 실험적 기능이므로 중요한 위키 데이터는 정기적으로 백업하세요. 자동 백업(`back_up`)은 SQLite와 Turso 모두 지원하며, 백업 파일은 Turso 드라이버로만 열 수 있습니다. 제약 사항은 다음과 같습니다.
+Selecting `turso` enables the MVCC journal mode (`journal_mode = mvcc`) by default, which reduces concurrent write conflicts. However, MVCC is still an experimental feature, so back up important wiki data regularly. The automatic backup (`back_up`) supports both SQLite and Turso; Turso backup files can only be opened with the Turso driver. Limitations:
 
-- Turso로 데이터를 쓴 뒤 `db_type`을 `sqlite`로 되돌리려면 먼저 체크포인트를 실행해야 변경 사항이 보입니다.
-- 서버 실행 중 데이터베이스 파일을 sqlite3 CLI 등 다른 프로세스로 열지 마세요.
-- windows/arm64 바이너리에서는 turso를 선택할 수 없습니다(기본 제공 라이브러리 미제공).
+- After writing data with Turso, you must run a checkpoint before switching `db_type` back to `sqlite`, otherwise the changes are not visible.
+- Do not open the database file with another process (e.g. the sqlite3 CLI) while the server is running.
+- turso cannot be selected on windows/arm64 binaries (no prebuilt library).
 
-기존 데이터베이스를 전환하기 전에는 반드시 데이터베이스와 설정 파일을 백업하세요.
+Always back up the database and configuration files before migrating an existing installation.
 
-## 파일 저장 방식
+## File storage
 
-업로드 파일은 `데이터베이스` 또는 `로컬 디스크`에 저장할 수 있으며, 관리자 설정의 `파일 저장 방식`에서 선택합니다.
+Uploaded files can be stored in the `database` or on `local disk`, selected in the admin setting `File storage`.
 
-- 신규 설치는 `데이터베이스`가 기본입니다. 기존 설치는 설정을 바꾸지 않는 한 `로컬 디스크`를 그대로 사용합니다.
-- 저장 방식을 바꿔도 기존 파일은 자동으로 이전되지 않습니다. 다만 이전 방식으로 저장된 파일도 계속 읽을 수 있습니다.
-- 데이터베이스 저장은 base64 인코딩으로 약 33% 크기가 늘어나 데이터베이스와 백업 파일이 커집니다. SQLite/Turso 자동 백업(`back_up`)을 켜면 업로드 파일도 함께 백업됩니다.
-- 대용량 영상처럼 파일 크기가 큰 위키는 `로컬 디스크`가 적합합니다.
+- New installations default to `database`. Existing installations keep `local disk` unless the setting is changed.
+- Changing the storage mode does not migrate existing files, but files stored in the previous mode remain readable.
+- Database storage increases size by about 33% due to base64 encoding, growing the database and its backups. When the SQLite/Turso automatic backup (`back_up`) is enabled, uploaded files are included in the backup.
+- Wikis with large media (e.g. videos) should use `local disk`.
 
-## 현재 상태
+## Current status
 
-오픈나무는 현재 beta 단계입니다.
+openNAMU is currently in beta.
 
-- Go 단일 서버로 실행합니다.
-- SQLite, MySQL, Turso(임베디드)를 지원합니다.
-- 기본 스킨과 언어 데이터는 바이너리에 포함됩니다.
+- Runs as a single Go server.
+- Supports SQLite, MySQL, and Turso (embedded).
+- The default skins and language data are embedded in the binary.
+- The NamuMark compatibility renderer is still being improved.
+- Edit requests and section editing are currently unavailable.
 
-## 역방향 프록시 / IP 식별
+## Reverse proxy / IP identification
 
-오픈나무는 **IP를 가져올 헤더** 설정에 따라 직접 TCP 연결 또는 전달 헤더에서
-클라이언트 주소를 가져옵니다. **신뢰할 프록시** 필드는 쉼표나 줄바꿈으로 구분한
-IP 주소/CIDR 네트워크이며, 직접 연결 대시(접속 원)가 여기 포함된 경우에만
-`X-Real-IP` 또는 `CF-Connecting-IP` 헤더가 적용됩니다. 프록시/리버스 프록시
-주소를 기재하십시오(클라이언트 주소가 아닙니다). 공백이면 신뢰할 프록시가
-없어 직접 연결 주소가 사용됩니다. `0.0.0.0/0` / `::/0`은 거부됩니다.
+openNAMU obtains the client address from the direct TCP connection or from a
+forwarded header, chosen by the **Header to get IP** setting. The **Trusted
+proxies** field (comma- or newline-separated IP addresses / CIDR networks) limits
+which forwarded IPs are believed: a `X-Real-IP` or `CF-Connecting-IP` header is
+honored only when the direct connecting peer is listed. List your reverse proxy
+(not end clients). An empty list means no proxy is trusted and the direct peer is
+always used. The catch-all `0.0.0.0/0` / `::/0` is rejected.
 
-- **nginx**: nginx 주소를 *신뢰할 프록시*에 추가하고 *IP를 가져올 헤더*를
-  `HTTP_X_REAL_IP`로 설정하세요(`proxy_set_header X-Real-IP $remote_addr;`.
-  신뢰할 프록시가 없으면 오픈나무는 nginx 주소를 봅니다).
-- **Apache**: Apache 주소를 *신뢰할 프록시*에 추가하고 *IP를 가져올 헤더*를
-  `HTTP_X_REAL_IP`로 설정하세요. 가상 호스트에 `ProxyPreserveHost On`,
+- **nginx**: add the nginx host IP to *Trusted proxies* and set *Header to get IP*
+  to `HTTP_X_REAL_IP` (with `proxy_set_header X-Real-IP $remote_addr;`) to see the
+  real client address. Without a trusted proxy, openNAMU sees the nginx IP.
+- **Apache**: add the Apache host IP to *Trusted proxies* and set *Header to get IP*
+  to `HTTP_X_REAL_IP`. In the virtual host use `ProxyPreserveHost On`,
   `RequestHeader set X-Real-IP "%{REMOTE_ADDR}s"`,
-  `ProxyPass / http://127.0.0.1:3000/`,
-  `ProxyPassReverse / http://127.0.0.1:3000/`를 추가합니다(`mod_proxy`,
-  `mod_proxy_http`, `mod_headers` 필요). Apache와 오픈나무가 같은 서버라면
-  신뢰할 프록시는 `127.0.0.1`(IPv6는 `::1`)입니다.
-- **Cloudflare**: *IP를 가져올 헤더*를 `HTTP_CF_CONNECTING_IP`로 설정하고
-  Cloudflare 엿지 IP 구간을 *신뢰할 프록시*에 추가하십시오.
-- **Python WSGI (`app.py`)**: 브리지는 클라이언트가 보낸 IP 전달 헤더를
-  검증된 WSGI `REMOTE_ADDR`로 대체합니다. WSGI 앞에 역방향 프록시가 있다면
-  직접 연결 프록시를 검증한 뒤에만 WSGI 서버/프록시 미들웨어가 클라이언트 IP를
-  `REMOTE_ADDR`에 설정하도록 구성하십시오. 그렇지 않으면 오픈나무는 WSGI 피어
-  주소를 사용합니다. Go 백엔드에서는 WSGI-to-Go 피어(일반적으로 `127.0.0.1`)만
-  *신뢰할 프록시*에 추가하고 전달 헤더 모드를 사용해야 해당 주소가 적용됩니다.
-  이 설정이 없으면 Go는 전달 헤더를 무시하고 피어 주소를 사용자 식별자로 사용하므로
-  전체 루프백 대역을 신뢰하거나 브리지 주소에 높은 IP 권한을 부여하지 마십시오.
+  `ProxyPass / http://127.0.0.1:3000/`, and
+  `ProxyPassReverse / http://127.0.0.1:3000/` (requires `mod_proxy`,
+  `mod_proxy_http`, and `mod_headers`). When Apache and openNAMU run on the same
+  host, the trusted proxy is `127.0.0.1` (or `::1` for IPv6).
+- **Cloudflare**: set *Header to get IP* to `HTTP_CF_CONNECTING_IP` and add your
+  Cloudflare edge IP range to *Trusted proxies*.
+- **Python WSGI (`app.py`)**: the bridge replaces client-supplied IP-forwarding
+  headers with the validated WSGI `REMOTE_ADDR`. If a reverse proxy is in front
+  of WSGI, configure the WSGI server/proxy middleware to put the client IP in
+  `REMOTE_ADDR` only after validating the immediate proxy. Otherwise, openNAMU
+  sees the WSGI peer address. Trust only the exact WSGI-to-Go peer in the Go
+  backend (normally `127.0.0.1`) and use a forwarding-header mode for the bridge
+  address to be applied. Without that trust entry, Go ignores the bridge headers
+  and uses its peer address as the identity; do not trust the whole loopback range
+  or grant elevated IP permissions to the bridge address.
 
-설정을 변경한 뒤 오픈나무를 재시작하십시오.
+Restart openNAMU after changing the setting.
 
-## 기여
+## Contribute
 
-오픈나무에는 확인되지 않은 버그가 존재할 수 있습니다. 이를 보고해주시면 오픈나무의 발전을 도울 수 있습니다. [여기](https://github.com/openNAMU/openNAMU/issues/new)를 눌러 버그를 보고해주세요.
+openNAMU may contain untested bugs. Reporting them helps improve the project. [Create an Issue](https://github.com/openNAMU/openNAMU/issues/new).
 
-오픈나무는 오픈소스 프로젝트입니다. 원한다면 직접 코드를 수정하고 [Pull Request](https://github.com/openNAMU/openNAMU/compare)를 보낼 수 있습니다.
+openNAMU is an open source project. You can modify the code and submit a [Pull Request](https://github.com/openNAMU/openNAMU/compare).
 
-## 라이선스
+## License
 
-오픈나무 프로젝트는 [BSD 3-Clause License](./LICENSE)를 따릅니다. 자세한 내용은 문서를 참고하세요.
+openNAMU is licensed under the [BSD 3-Clause License](./LICENSE). Please refer to the documentation for details.
 
-### 포함된 외부 프로젝트
+### External Projects
 
 - [Quotes icon - Dave Gandy](http://www.flaticon.com/free-icon/quote-left_25672)
 - [highlight.js](https://highlightjs.org/)
@@ -271,23 +273,23 @@ IP 주소/CIDR 네트워크이며, 직접 연결 대시(접속 원)가 여기 �
 - [Feather](https://feathericons.com/)
 - [go.mod](./go.mod)
 
-### 도움을 주신 분들
+### Contributors
 
 - [Team Croatia](https://github.com/TeamCroatia)
 - Basix
 - Efrit
-- 기타 여러 사람들
+- Others
 
-## 지원 문법
+## Supported markup
 
-- 나무마크 (NamuMark)
-- 마크다운 (Markdown)
+- NamuMark
+- Markdown
 - MacroMark
 - Raw
 
-## 기타
+## Etc.
 
-- 첫 가입자에게 소유자 권한이 부여됩니다.
-- 기본 포트는 `3000`입니다.
-- [기여자 목록](https://github.com/openNAMU/openNAMU/graphs/contributors)
-- [예전 히스토리 1](https://github.com/openNAMU/openNAMU-Backup)
+- Owner rights are granted to the first registrant.
+- The default port is `3000`.
+- [Contributors](https://github.com/openNAMU/openNAMU/graphs/contributors)
+- [Old History 1](https://github.com/openNAMU/openNAMU-Backup)
