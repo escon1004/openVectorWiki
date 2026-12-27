@@ -155,6 +155,11 @@ article#title { display: flex; align-items: flex-start; justify-content: space-b
 .opennamu_main .opennamu_login_field input { grid-column: 1 / -1; width: 100%; height: 48px; font-size: 16px; }
 .opennamu_login altcha-widget { --altcha-max-width: 100%; --altcha-border-radius: 8px; --altcha-border-color: var(--gw_line); display: block; margin: 2px 0 20px; }
 .opennamu_main .opennamu_login button[type="submit"] { width: 100%; height: 50px; font-size: 16px; }
+.opennamu_login_info { margin: 0 0 28px; border-top: 1px solid var(--gw_ink, currentColor); }
+.opennamu_login_info div { display: flex; justify-content: space-between; gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--gw_line); }
+.opennamu_login_info dt { color: var(--gw_sub); font-size: 14px; white-space: nowrap; }
+.opennamu_login_info dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.opennamu_main .opennamu_login button.opennamu_login_cancel { margin-top: 12px; border: 1px solid var(--gw_line); background: transparent; color: inherit; }
 .opennamu_login_or { display: flex; align-items: center; gap: 16px; margin: 20px 0 16px; color: var(--gw_sub); font-size: 13px; }
 .opennamu_login_or::before, .opennamu_login_or::after { content: ""; flex: 1; height: 1px; background: var(--gw_line); }
 .opennamu_main .opennamu_login_provider { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; margin-top: 12px; padding: 0 12px; border: 1px solid light-dark(#747775, #8e918f); border-radius: 8px; background: light-dark(#fff, #131314); color: light-dark(#1f1f1f, #e3e3e3); font-size: 15px; font-weight: 600; }

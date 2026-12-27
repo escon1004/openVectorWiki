@@ -43,7 +43,7 @@ type mcp_edit struct {
 	New_text string `json:"new_text"`
 }
 
-type mcp_arguments struct {
+type Mcp_arguments struct {
 	Query         string     `json:"query"`
 	Title         string     `json:"title"`
 	Revision      string     `json:"revision"`
@@ -55,6 +55,10 @@ type mcp_arguments struct {
 	Base_revision string     `json:"base_revision"`
 	Summary       string     `json:"summary"`
 	Agree_terms   bool       `json:"agree_terms"`
+	File_name     string     `json:"file_name"`
+	Data          string     `json:"data"`
+	License       string     `json:"license"`
+	Description   string     `json:"description"`
 }
 
 func Mcp_response_error(id stdjson.RawMessage, code int, message string) *Mcp_response {
@@ -153,6 +157,12 @@ func Mcp_tool_list(read_only bool) []any {
 			"summary":     text("Edit summary shown in the history."),
 			"agree_terms": agree,
 		}, "title", "base_revision"),
+		make_tool("upload_image", "Upload an image to the wiki. Fails when the file already exists. Without data it returns a one-time upload_url; send the raw file there with an HTTP PUT request, for example with the returned curl command. The upload finishes with the title and markup to use in documents.", true, map[string]any{
+			"file_name":   text("File name in the wiki with its extension, such as photo.png."),
+			"license":     text("License name registered in the wiki. Omit when unknown."),
+			"description": text("Text for the file document, such as the source of the image."),
+			"data":        text("Base64 content, only for very small images. Omit it to get an upload_url."),
+		}, "file_name"),
 	)
 }
 
@@ -166,7 +176,7 @@ func Mcp_status_error(status tool.Api_status) error {
 	return fmt.Errorf("%s", status)
 }
 
-func Mcp_search_documents(config tool.Config, arguments mcp_arguments) (any, error) {
+func Mcp_search_documents(config tool.Config, arguments Mcp_arguments) (any, error) {
 	query := strings.TrimSpace(arguments.Query)
 	if query == "" {
 		return nil, fmt.Errorf("query is required")
@@ -218,7 +228,7 @@ func Mcp_search_documents(config tool.Config, arguments mcp_arguments) (any, err
 	return map[string]any{"documents": result}, nil
 }
 
-func Mcp_read_document(config tool.Config, arguments mcp_arguments) (any, error) {
+func Mcp_read_document(config tool.Config, arguments Mcp_arguments) (any, error) {
 	if arguments.Title == "" {
 		return nil, fmt.Errorf("title is required")
 	}
@@ -273,7 +283,7 @@ func Mcp_change_list(row_list [][]string) []map[string]string {
 	return change_list
 }
 
-func Mcp_save_document(config tool.Config, title string, content string, arguments mcp_arguments, revision string) (any, error) {
+func Mcp_save_document(config tool.Config, title string, content string, arguments Mcp_arguments, revision string) (any, error) {
 	agree := ""
 	if arguments.Agree_terms {
 		agree = "yes"
@@ -295,7 +305,7 @@ func Mcp_save_document(config tool.Config, title string, content string, argumen
 	return map[string]any{"title": title, "revision": tool.Get_document_revision(db, title)}, nil
 }
 
-func Mcp_create_document(config tool.Config, arguments mcp_arguments) (any, error) {
+func Mcp_create_document(config tool.Config, arguments Mcp_arguments) (any, error) {
 	if strings.TrimSpace(arguments.Title) == "" || arguments.Content == nil || strings.TrimSpace(*arguments.Content) == "" {
 		return nil, fmt.Errorf("title and content are required")
 	}
@@ -314,7 +324,7 @@ func Mcp_create_document(config tool.Config, arguments mcp_arguments) (any, erro
 	return Mcp_save_document(config, arguments.Title, *arguments.Content, arguments, revision)
 }
 
-func Mcp_edit_document(config tool.Config, arguments mcp_arguments) (any, error) {
+func Mcp_edit_document(config tool.Config, arguments Mcp_arguments) (any, error) {
 	if arguments.Title == "" || arguments.Base_revision == "" {
 		return nil, fmt.Errorf("title and base_revision are required")
 	}
@@ -361,7 +371,7 @@ func Mcp_edit_document(config tool.Config, arguments mcp_arguments) (any, error)
 	return Mcp_save_document(config, arguments.Title, content, arguments, revision)
 }
 
-func Mcp_tool_call(config tool.Config, name string, arguments mcp_arguments, read_only bool) (any, error) {
+func Mcp_tool_call(config tool.Config, base_url string, name string, arguments Mcp_arguments, read_only bool) (any, error) {
 	switch name {
 	case "search_documents":
 		return Mcp_search_documents(config, arguments)
@@ -394,8 +404,11 @@ func Mcp_tool_call(config tool.Config, name string, arguments mcp_arguments, rea
 	if allowed, retry_after := Mcp_rate_check(config, true); !allowed {
 		return nil, fmt.Errorf("write rate limit exceeded; retry after %d seconds", retry_after)
 	}
-	if name == "create_document" {
+	switch name {
+	case "create_document":
 		return Mcp_create_document(config, arguments)
+	case "upload_image":
+		return Mcp_upload_image(config, base_url, arguments)
 	}
 	return Mcp_edit_document(config, arguments)
 }
@@ -417,7 +430,7 @@ func Mcp_initialize(params stdjson.RawMessage) any {
 	}
 }
 
-func Api_mcp(config tool.Config, body []byte, read_only bool) *Mcp_response {
+func Api_mcp(config tool.Config, base_url string, body []byte, read_only bool) *Mcp_response {
 	request := Mcp_request{}
 	if err := stdjson.Unmarshal(body, &request); err != nil {
 		if stdjson.Valid(body) {
@@ -448,10 +461,10 @@ func Api_mcp(config tool.Config, body []byte, read_only bool) *Mcp_response {
 		if err := stdjson.Unmarshal(request.Params, &params); err != nil {
 			return Mcp_response_error(request.Id, -32602, "Invalid params")
 		}
-		if !tool.Arr_in_str([]string{"search_documents", "read_document", "document_history", "recent_changes", "create_document", "edit_document"}, params.Name) {
+		if !tool.Arr_in_str([]string{"search_documents", "read_document", "document_history", "recent_changes", "create_document", "edit_document", "upload_image"}, params.Name) {
 			return Mcp_response_error(request.Id, -32602, "Unknown tool")
 		}
-		arguments := mcp_arguments{}
+		arguments := Mcp_arguments{}
 		if len(params.Arguments) > 0 {
 			decoder := stdjson.NewDecoder(bytes.NewReader(params.Arguments))
 			decoder.DisallowUnknownFields()
@@ -461,7 +474,7 @@ func Api_mcp(config tool.Config, body []byte, read_only bool) *Mcp_response {
 		}
 
 		text := ""
-		result, call_err := Mcp_tool_call(config, params.Name, arguments, read_only)
+		result, call_err := Mcp_tool_call(config, base_url, params.Name, arguments, read_only)
 		if call_err != nil {
 			text = call_err.Error()
 		} else {

@@ -16,7 +16,7 @@ func Mcp_test_call(t *testing.T, config tool.Config, read_only bool, name string
 	if err != nil {
 		t.Fatal(err)
 	}
-	response := route.Api_mcp(config, body, read_only)
+	response := route.Api_mcp(config, "http://wiki.test", body, read_only)
 	if response == nil || response.Error != nil {
 		t.Fatalf("%s response = %+v", name, response)
 	}
@@ -92,21 +92,21 @@ func Test_mcp_document_tools(t *testing.T) {
 
 func Test_mcp_protocol(t *testing.T) {
 	config := Identifier_config("1.2.3.4")
-	if response := route.Api_mcp(config, []byte(`{"jsonrpc":"2.0","method":"notifications/initialized"}`), false); response != nil {
+	if response := route.Api_mcp(config, "http://wiki.test", []byte(`{"jsonrpc":"2.0","method":"notifications/initialized"}`), false); response != nil {
 		t.Fatalf("notification response = %+v", response)
 	}
 	for body, code := range map[string]int{
 		`{`:  -32700,
 		`[]`: -32600,
-		`{"jsonrpc":"2.0","id":1,"method":"none"}`:                                    -32601,
+		`{"jsonrpc":"2.0","id":1,"method":"none"}`:                                   -32601,
 		`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"unknown"}}`: -32602,
 	} {
-		response := route.Api_mcp(config, []byte(body), false)
+		response := route.Api_mcp(config, "http://wiki.test", []byte(body), false)
 		if response == nil || response.Error == nil || response.Error.Code != code {
 			t.Errorf("%s response = %+v, want %d", body, response, code)
 		}
 	}
-	if len(route.Mcp_tool_list(true)) != 4 || len(route.Mcp_tool_list(false)) != 6 {
+	if len(route.Mcp_tool_list(true)) != 4 || len(route.Mcp_tool_list(false)) != 7 {
 		t.Fatal("unexpected tool list")
 	}
 }

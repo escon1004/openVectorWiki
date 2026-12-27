@@ -18,7 +18,7 @@ func View_login_oauth_register(config tool.Config, provider string, values url.V
 		if result.Next == "submit" {
 			return tool.Get_redirect("/register/submit")
 		}
-		return tool.Get_redirect("/user")
+		return Login_next_redirect(config)
 	}
 
 	if api_err := Api_oauth_register_access(config, provider); api_err != nil {

@@ -40,7 +40,7 @@ func Register_access_routes(r *gin.Engine) {
 
 func Wiki_access_middleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if c.Request.URL.Path == "/wiki_access" {
+		if c.Request.URL.Path == "/wiki_access" || tool.Mcp_oauth_public_path(c.Request.URL.Path) || (c.Request.Method == http.MethodPut && strings.HasPrefix(c.Request.URL.Path, tool.Mcp_upload_path)) {
 			c.Next()
 			return
 		}

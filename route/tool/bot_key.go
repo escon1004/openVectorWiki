@@ -15,6 +15,7 @@ import (
 const Bot_identity_context_key = "opennamu_bot_user"
 const Bot_read_only_context_key = "opennamu_bot_read_only"
 const Mcp_path = "/api/mcp"
+const Mcp_upload_path = Mcp_path + "/upload/"
 
 const bot_key_user_set_name = "bot_key"
 const bot_key_prefix_size = 8
@@ -31,6 +32,13 @@ type Bot_key_record struct {
 	Read_only bool   `json:"read_only"`
 	Created   string `json:"created"`
 	Last_used string `json:"last_used"`
+
+	Client_hash      string `json:"client_hash,omitempty"`
+	Access_hash      string `json:"access_hash,omitempty"`
+	Access_expire    int64  `json:"access_expire,omitempty"`
+	Refresh_hash     string `json:"refresh_hash,omitempty"`
+	Old_refresh_hash string `json:"old_refresh_hash,omitempty"`
+	Refresh_expire   int64  `json:"refresh_expire,omitempty"`
 }
 
 func Bot_key_clean_label(label string) string {
@@ -101,7 +109,12 @@ func Bot_key_make(db *sql.DB, user_id string, label string, read_only bool) (str
 
 	label = Bot_key_clean_label(label)
 
-	count := len(Get_bot_key_list(db, user_id))
+	count := 0
+	for _, record := range Get_bot_key_list(db, user_id) {
+		if record.Refresh_hash == "" {
+			count++
+		}
+	}
 	if count >= bot_key_max_count {
 		return "", "too many"
 	}
@@ -342,6 +355,18 @@ func Bot_key_from_request(c *gin.Context) string {
 func Bot_key_middleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !strings.HasPrefix(c.Request.URL.Path, "/api/") {
+			c.Next()
+			return
+		}
+
+		if token, found := strings.CutPrefix(c.GetHeader("Authorization"), "Bearer "); found && c.Request.URL.Path == Mcp_path && strings.HasPrefix(token, mcp_oauth_access_type+"_") {
+			db := DB_connect()
+			user_id, read_only, valid := Mcp_oauth_verify(db, token, time.Now())
+			DB_close(db)
+			if valid {
+				c.Set(Bot_identity_context_key, user_id)
+				c.Set(Bot_read_only_context_key, read_only)
+			}
 			c.Next()
 			return
 		}

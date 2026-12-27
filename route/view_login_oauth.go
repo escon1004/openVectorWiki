@@ -56,7 +56,7 @@ func View_login_oauth_callback(config tool.Config, provider string, code string,
 		return tool.Get_redirect("/change")
 	}
 
-	return tool.Get_redirect("/user")
+	return Login_next_redirect(config)
 }
 
 func View_login_oauth_unlink(config tool.Config, provider string) string {

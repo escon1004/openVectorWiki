@@ -1263,8 +1263,15 @@
     "embedding_url": "임베딩 API 주소 (OpenAI 호환)",
     "embedding_model": "임베딩 모델",
     "embedding_api_key": "임베딩 API 키",
-    "mcp_help": "AI가 봇 키로 위키를 검색하고 읽고 편집할 수 있습니다. 편집하려면 api_edit 권한이 필요합니다.",
+    "mcp_help": "AI가 위키 로그인이나 봇 키로 위키를 검색하고 읽고 편집할 수 있습니다. 편집하려면 api_edit 권한이 필요합니다.",
     "mcp_enable": "MCP 사용",
     "mcp_rpm": "사용자별 분당 요청 수",
-    "mcp_write_rpm": "사용자별 분당 작성·편집 수"
+    "mcp_write_rpm": "사용자별 분당 작성·편집 수",
+    "mcp_connect": "MCP 연결",
+    "mcp_connect_account": "계정",
+    "mcp_connect_host": "연결할 곳",
+    "mcp_connect_work": "허용할 작업",
+    "mcp_connect_work_list": "문서 읽기와 편집, 이미지 올리기",
+    "mcp_connect_allow": "허용",
+    "mcp_connect_deny": "거부"
 }

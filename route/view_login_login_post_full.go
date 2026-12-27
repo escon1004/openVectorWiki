@@ -18,5 +18,5 @@ func View_login_login_post_full(config tool.Config, id string, password string, 
 		return tool.Get_redirect("/login/2fa")
 	}
 
-	return tool.Get_redirect("/user")
+	return Login_next_redirect(config)
 }

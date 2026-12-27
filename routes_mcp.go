@@ -4,6 +4,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"opennamu/route"
 	"opennamu/route/tool"
@@ -13,6 +14,17 @@ import (
 
 const mcp_max_body_size = 8 << 20
 
+func Mcp_base_url(c *gin.Context) string {
+	db := tool.DB_connect()
+	defer tool.DB_close(db)
+
+	scheme := "http"
+	if c.Request.TLS != nil || c.GetHeader("X-Forwarded-Proto") == "https" || strings.HasPrefix(tool.Get_domain(db, true), "https://") {
+		scheme = "https"
+	}
+	return scheme + "://" + c.Request.Host
+}
+
 func Register_mcp_routes(r *gin.Engine) {
 	r.POST(tool.Mcp_path, func(c *gin.Context) {
 		if !route.Mcp_enabled() {
@@ -20,8 +32,8 @@ func Register_mcp_routes(r *gin.Engine) {
 			return
 		}
 		if _, exists := c.Get(tool.Bot_identity_context_key); !exists {
-			c.Header("WWW-Authenticate", "Bearer")
-			c.JSON(http.StatusUnauthorized, route.Mcp_response_error(nil, -32001, "Bot key required"))
+			c.Header("WWW-Authenticate", `Bearer resource_metadata="`+Mcp_base_url(c)+"/.well-known/oauth-protected-resource"+tool.Mcp_path+`"`)
+			c.JSON(http.StatusUnauthorized, route.Mcp_response_error(nil, -32001, "Authorization required"))
 			return
 		}
 
@@ -37,12 +49,20 @@ func Register_mcp_routes(r *gin.Engine) {
 			c.JSON(http.StatusRequestEntityTooLarge, route.Mcp_response_error(nil, -32600, "Request is too large"))
 			return
 		}
-		response := route.Api_mcp(config, body, c.GetBool(tool.Bot_read_only_context_key))
+		response := route.Api_mcp(config, Mcp_base_url(c), body, c.GetBool(tool.Bot_read_only_context_key))
 		if response == nil {
 			c.Status(http.StatusAccepted)
 			return
 		}
 		c.JSON(http.StatusOK, response)
+	})
+	r.PUT(tool.Mcp_upload_path+":token", func(c *gin.Context) {
+		result, err := route.Api_mcp_upload(Make_route_config(c), c.Param("token"), c.Request.Body)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusOK, result)
 	})
 	r.GET(tool.Mcp_path, func(c *gin.Context) {
 		c.Header("Allow", http.MethodPost)

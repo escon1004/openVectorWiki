@@ -1348,8 +1348,15 @@
     "embedding_url": "Embedding API URL (OpenAI compatible)",
     "embedding_model": "Embedding model",
     "embedding_api_key": "Embedding API key",
-    "mcp_help": "AI clients can search, read and edit the wiki with a bot key. Editing requires the api_edit permission.",
+    "mcp_help": "AI clients can search, read and edit the wiki after signing in or with a bot key. Editing requires the api_edit permission.",
     "mcp_enable": "Enable MCP",
     "mcp_rpm": "Requests per minute per user",
-    "mcp_write_rpm": "Creates and edits per minute per user"
+    "mcp_write_rpm": "Creates and edits per minute per user",
+    "mcp_connect": "MCP connection",
+    "mcp_connect_account": "Account",
+    "mcp_connect_host": "Connecting to",
+    "mcp_connect_work": "Access",
+    "mcp_connect_work_list": "Read and edit documents, upload images",
+    "mcp_connect_allow": "Allow",
+    "mcp_connect_deny": "Deny"
 }

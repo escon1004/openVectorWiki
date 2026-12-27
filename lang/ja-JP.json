@@ -1264,8 +1264,15 @@
     "embedding_url": "埋め込みAPI URL (OpenAI互換)",
     "embedding_model": "埋め込みモデル",
     "embedding_api_key": "埋め込みAPIキー",
-    "mcp_help": "AIがボットキーでウィキを検索、閲覧、編集できます。編集にはapi_edit権限が必要です。",
+    "mcp_help": "AIがウィキのログインまたはボットキーでウィキを検索、閲覧、編集できます。編集にはapi_edit権限が必要です。",
     "mcp_enable": "MCPを使用",
     "mcp_rpm": "ユーザーごとの1分あたりのリクエスト数",
-    "mcp_write_rpm": "ユーザーごとの1分あたりの作成・編集数"
+    "mcp_write_rpm": "ユーザーごとの1分あたりの作成・編集数",
+    "mcp_connect": "MCP連携",
+    "mcp_connect_account": "アカウント",
+    "mcp_connect_host": "接続先",
+    "mcp_connect_work": "許可する操作",
+    "mcp_connect_work_list": "文書の閲覧と編集、画像のアップロード",
+    "mcp_connect_allow": "許可",
+    "mcp_connect_deny": "拒否"
 }

@@ -38,7 +38,7 @@ func View_login_2fa(config tool.Config, values url.Values) string {
 		Api_record_user_agent_post(config, login_id)
 		config.Session.Set("id", login_id)
 		_ = config.Session.Save()
-		return tool.Get_redirect("/user")
+		return Login_next_redirect(config)
 	}
 	body := `<form method="post"><div><label for="two_factor_password">` + tool.Get_language(db, "2fa_password", true) + `</label> <input id="two_factor_password" type="password" name="pw"></div><hr class="main_hr">` + tool.Get_captcha_ui(db, config) + `<div><button type="submit">` + tool.Get_language(db, "login", true) + `</button></div>` + tool.Get_http_warning(db) + `</form>`
 	return User_form_page(db, config, tool.Get_language(db, "2fa", true), body)

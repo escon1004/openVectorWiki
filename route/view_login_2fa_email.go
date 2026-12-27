@@ -47,7 +47,7 @@ func View_login_2fa_email(config tool.Config, values url.Values) string {
 		Api_record_user_agent_post(config, login_id)
 		config.Session.Set("id", login_id)
 		_ = config.Session.Save()
-		return tool.Get_redirect("/user")
+		return Login_next_redirect(config)
 	}
 
 	if key == "" {
