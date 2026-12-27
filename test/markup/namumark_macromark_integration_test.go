@@ -538,8 +538,9 @@ func Test_namumark_macromark_media_baseline(t *testing.T) {
 		{
 			name:  "twitter frame",
 			input: "[twitter(https://twitter.com/user/status/123)]",
-			want:  `<iframe title="Twitter" style="width:480px;height:480px;" src="https://twitframe.com/show?url=https%3A%2F%2Ftwitter.com%2Fuser%2Fstatus%2F123" frameborder="0" allowfullscreen loading="lazy"></iframe>`,
+			want:  `<iframe title="Twitter" style="width:480px;height:480px;" src="https://platform.twitter.com/embed/Tweet.html?id=123" frameborder="0" allowfullscreen loading="lazy"></iframe>`,
 		},
+		{name: "twitter address without a post stays literal", input: "[twitter(https://x.com/user)]", want: "[twitter(https://x.com/user)]"},
 		{name: "invalid youtube code stays literal", input: "[youtube(bad code!)]", want: `[youtube(bad code!)]`},
 		{name: "unknown media name stays literal", input: "[unknownmedia(abc)]", want: `[unknownmedia(abc)]`},
 	} {
@@ -602,8 +603,8 @@ func Test_namumark_macromark_media_twitter_dark_theme(t *testing.T) {
 		settings map[string]any
 		want     string
 	}{
-		{name: "light theme", want: "https://twitframe.com/show?url=https%3A%2F%2Ftwitter.com%2Fuser%2Fstatus%2F123\""},
-		{name: "dark theme", settings: dark_setting, want: "https://twitframe.com/show?url=https%3A%2F%2Ftwitter.com%2Fuser%2Fstatus%2F123&amp;theme=dark\""},
+		{name: "light theme", want: "https://platform.twitter.com/embed/Tweet.html?id=123\""},
+		{name: "dark theme", settings: dark_setting, want: "https://platform.twitter.com/embed/Tweet.html?id=123&amp;theme=dark\""},
 	} {
 		t.Run(test_case.name, func(t *testing.T) {
 			namumark_data, _ := namumark.Render_namumark(nil, "MediaDark", input, "view", test_case.settings, 0, false)["data"].(string)

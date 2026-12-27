@@ -1245,7 +1245,12 @@ func Macromark_render_media_macro(class *macromark, macro_name string, macro_dat
 			literal()
 			return
 		}
-		src = "https://twitframe.com/show?url=" + url.QueryEscape(code)
+		post_id := regexp.MustCompile(`/status/([0-9]+)`).FindStringSubmatch(media_url.Path)
+		if post_id == nil {
+			literal()
+			return
+		}
+		src = "https://platform.twitter.com/embed/Tweet.html?id=" + post_id[1]
 		if class.Get_render_setting("main_css_darkmode") == "1" {
 			src += "&theme=dark"
 		}
