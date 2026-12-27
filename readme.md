@@ -124,8 +124,7 @@ Use this section when modifying the source code or building the project yourself
 
 You can clone this repository by entering the following command at the terminal or command prompt:
 
-- Stable: `git clone -b stable https://github.com/openNAMU/openNAMU.git`
-- Beta: `git clone -b beta https://github.com/openNAMU/openNAMU.git`
+- `git clone -b beta https://github.com/escon1004/openVectorWiki.git`
 
 ### Build and test
 

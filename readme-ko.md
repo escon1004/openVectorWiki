@@ -114,8 +114,7 @@ apk add --no-cache gcompat libgcc
 
 아래 명령을 터미널(명령 프롬프트)에 입력하여 본 리포지토리를 클론할 수 있습니다.
 
-- 일반: `git clone -b stable https://github.com/openNAMU/openNAMU.git`
-- 베타: `git clone -b beta https://github.com/openNAMU/openNAMU.git`
+- `git clone -b beta https://github.com/escon1004/openVectorWiki.git`
 
 ### 빌드 및 테스트
 
