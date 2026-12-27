@@ -92,8 +92,19 @@ func Register_wiki_routes(r *gin.Engine) {
 		Write_data(c, http.StatusOK, "text/html; charset=utf-8", []byte(route_data))
 	})
 
+	r.GET("/w", func(c *gin.Context) {
+		c.Redirect(http.StatusFound, route.Get_frontpage_url())
+	})
+
 	r.GET("/w/*doc_name", func(c *gin.Context) {
-		route_data, status_code := route.View_w(c, Make_route_config(c), strings.TrimPrefix(c.Param("doc_name"), "/"), "")
+		doc_name := strings.TrimPrefix(c.Param("doc_name"), "/")
+		if doc_name == "" {
+			if frontpage_url := route.Get_frontpage_url(); frontpage_url != "/w/" {
+				c.Redirect(http.StatusFound, frontpage_url)
+				return
+			}
+		}
+		route_data, status_code := route.View_w(c, Make_route_config(c), doc_name, "")
 		Write_data(c, status_code, "text/html; charset=utf-8", []byte(route_data))
 	})
 
