@@ -549,7 +549,7 @@ var namu_ast_known_macro = map[string]bool{
 	"facebook": true, "audio": true, "video": true, "joke": true,
 	"anchor": true, "comment": true, "age": true, "dday": true,
 	"dmonth": true, "dyear": true, "timeif": true, "ruby": true, "username": true,
-	"category_count": true, "lastedit": true, "math": true, "include": true,
+	"category_count": true, "category_list": true, "lastedit": true, "math": true, "include": true,
 	"vote": true,
 }
 

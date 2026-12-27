@@ -3,6 +3,7 @@ package macro
 import (
 	"database/sql"
 	"fmt"
+	"math/rand/v2"
 	"net/url"
 	"opennamu/route/tool"
 	"opennamu/route/tool/markup/shared"
@@ -39,6 +40,7 @@ type macromark_toc_item struct {
 	text   string
 }
 
+const macromark_category_list_max = 100
 const Macromark_include_state_key = "__opennamu_include_state"
 
 type Macromark_include_state struct {
@@ -1463,6 +1465,110 @@ func Macromark_render_category_count(class *macromark, _ string, macro_data stri
 	class.render_data = strings.Replace(class.render_data, m_string, temp_name, 1)
 }
 
+func Macromark_category_name(class *macromark, name string) string {
+	name = shared.Namumark_normalize_target(class.data["doc_name"], strings.TrimSpace(name))
+	name = strings.TrimPrefix(strings.TrimPrefix(name, "category:"), "분류:")
+	if name == "" {
+		return ""
+	}
+	return "category:" + name
+}
+
+func Macromark_render_category_list(class *macromark, _ string, macro_data string, m_string string) {
+	category := ""
+	limit := 10
+	random := false
+	head := []string{}
+	columns := []string{}
+	if class.db != nil && !class.Is_limited_render() {
+		for _, part := range Macromark_split_escaped_args(macro_data) {
+			part = strings.TrimSpace(tool.HTML_unescape(Macromark_unescape_argument(part)))
+			key, value, _ := strings.Cut(part, "=")
+			value = strings.TrimSpace(value)
+			switch strings.ToLower(strings.TrimSpace(key)) {
+			case "limit":
+				if number, err := strconv.Atoi(value); err == nil {
+					limit = min(max(number, 1), macromark_category_list_max)
+				}
+			case "order":
+				random = strings.EqualFold(value, "random")
+			case "head":
+				head = strings.Split(value, "|")
+			case "columns":
+				columns = strings.Split(value, "|")
+			default:
+				if category == "" {
+					category = Macromark_category_name(class, part)
+				}
+			}
+		}
+	}
+	if category == "" {
+		class.render_data = strings.Replace(class.render_data, m_string, class.Func_temp_save("", m_string), 1)
+		return
+	}
+
+	title_list := tool.Get_category_new_document_list(class.db, category)
+	if len(title_list) == 0 {
+		if actual, exists := shared.Namumark_find_document(class.db, category); exists && actual != category {
+			category = actual
+			title_list = tool.Get_category_new_document_list(class.db, category)
+		}
+	}
+	if random {
+		rand.Shuffle(len(title_list), func(left int, right int) {
+			title_list[left], title_list[right] = title_list[right], title_list[left]
+		})
+	}
+	tool.DB_view_acl_preload(class.db, title_list[:min(len(title_list), limit+1)])
+	auth_info := tool.Get_auth_info(class.db, class.include_requester)
+	view_list := []string{}
+	for _, title := range title_list {
+		if class.include_requester != "" && tool.Check_acl_with_auth(class.db, title, "", "render", class.include_requester, auth_info) {
+			view_list = append(view_list, title)
+			if len(view_list) > limit {
+				break
+			}
+		}
+	}
+	more := len(view_list) > limit
+	if more {
+		view_list = view_list[:limit]
+	}
+
+	table_html := `<div class="table_safe"><table>`
+	if len(head) > 0 {
+		table_html += "<tr>"
+		for _, name := range head {
+			table_html += "<th>" + shared.Namumark_escape_value(strings.TrimSpace(name)) + "</th>"
+		}
+		table_html += "</tr>"
+	}
+	category_map := map[string]map[string]bool{}
+	if len(columns) > 0 {
+		category_map = tool.Get_document_category_map(class.db, view_list)
+	}
+	for _, title := range view_list {
+		table_html += "<tr><td>" + shared.Macromark_simple_link_html("/w/"+shared.Namumark_url_parser(title), title, "") + "</td>"
+		if len(columns) > 0 {
+			name_list := []string{}
+			for _, name := range columns {
+				name = strings.TrimSpace(name)
+				if category_map[title]["category:"+name] {
+					name_list = append(name_list, shared.Namumark_escape_value(name))
+				}
+			}
+			table_html += "<td>" + strings.Join(name_list, ", ") + "</td>"
+		}
+		table_html += "</tr>"
+	}
+	table_html += "</table></div>"
+	if more {
+		table_html += shared.Macromark_simple_link_html("/w/"+shared.Namumark_url_parser(category), tool.Get_language(class.db, "category_list_more", true), "")
+	}
+	class.render_data = strings.Replace(class.render_data, m_string, class.Func_temp_save(table_html, m_string), 1)
+}
+
 func Macromark_render_html(class *macromark, _ string, macro_data string, m_string string) {
 	body := tool.HTML_unescape(Macromark_unescape_argument(macro_data))
 	sanitized := shared.Namumark_sanitize_html(body, shared.Namumark_html_allowed_tags(class.db))
@@ -2122,6 +2228,7 @@ var macro_transform_map = map[string]macro_data{
 			"username":        Macromark_render_username,
 			"lastedit":        Macromark_render_lastedit,
 			"category_count":  Macromark_render_category_count,
+			"category_list":   Macromark_render_category_list,
 			"checkbox":        Macromark_render_checkbox,
 			"math":            Macromark_render_math,
 			"ul": func(class *macromark, macro_name string, macro_data string, m_string string) {

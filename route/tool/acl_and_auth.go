@@ -342,10 +342,12 @@ func Get_auth_group_info(db *sql.DB, auth string) map[string]bool {
 	return Check_auth(data_list)
 }
 
+const Acl_data_query = "select data from acl where title = ? and type = ? and data != '' and data != 'normal'"
+
 func Get_acl_data_list(db DB_runner, title string, acl_type string) []string {
 	rows := Query_DB(
 		db,
-		"select data from acl where title = ? and type = ? and data != '' and data != 'normal'",
+		Acl_data_query,
 		title, acl_type,
 	)
 	defer rows.Close()

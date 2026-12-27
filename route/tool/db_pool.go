@@ -259,6 +259,36 @@ func DB_link_preload(db *sql.DB, doc_name string) {
 	}
 }
 
+func DB_view_acl_preload(db *sql.DB, title_list []string) {
+	connector, ok := db.Driver().(*db_pool_connector)
+	if !ok {
+		return
+	}
+
+	version := connector.pool.Version([]string{"acl"})
+	made_at := time.Now()
+	rows := Query_DB(db, "select distinct title from acl where type = 'view' and data != '' and data != 'normal'")
+	defer rows.Close()
+
+	limited := map[string]bool{}
+	for rows.Next() {
+		title := ""
+		if rows.Scan(&title) != nil {
+			return
+		}
+		limited[title] = true
+	}
+	if rows.Err() != nil {
+		return
+	}
+	for _, title := range title_list {
+		if !limited[title] {
+			key, _ := DB_pool_cache_key(DB_change(Acl_data_query), []any{title, "view"})
+			connector.pool.Cache_set(key, db_cache_entry{columns: []string{"data"}, version: version, made_at: made_at})
+		}
+	}
+}
+
 func DB_pool_cache_key(query string, args []any) (string, bool) {
 	key := strings.Builder{}
 	key.WriteString(query)

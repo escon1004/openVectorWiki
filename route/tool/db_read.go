@@ -961,6 +961,54 @@ func Get_category_manual_document_rows(db *sql.DB, category_name string) *sql.Ro
 	return Query_DB(db, "select link from back where title = ? and type = 'cat_manual' order by link", category_name)
 }
 
+func Get_category_new_document_list(db *sql.DB, category_name string) []string {
+	rows := Query_DB(
+		db,
+		"select c.link from (select distinct link from back where title = ? and type in ('cat', 'cat_manual')) c left join history h on h.title = c.link and h.id = '1' where exists (select 1 from data d where d.title = c.link) and "+Get_except_document_name_SQL("c.link")+" group by c.link order by max(coalesce(h.date, '')) desc, c.link asc",
+		category_name,
+	)
+	defer rows.Close()
+
+	title_list := []string{}
+	for rows.Next() {
+		title := ""
+		if err := rows.Scan(&title); err != nil {
+			panic(err)
+		}
+		title_list = append(title_list, title)
+	}
+	return title_list
+}
+
+func Get_document_category_map(db *sql.DB, title_list []string) map[string]map[string]bool {
+	category_map := map[string]map[string]bool{}
+	if len(title_list) == 0 {
+		return category_map
+	}
+	values := []any{}
+	for _, title := range title_list {
+		category_map[title] = map[string]bool{}
+		values = append(values, title)
+	}
+	rows := Query_DB(
+		db,
+		"select link, title from back where link in (?"+strings.Repeat(", ?", len(title_list)-1)+") and type in ('cat', 'cat_manual')",
+		values...,
+	)
+	defer rows.Close()
+
+	for rows.Next() {
+		title, category := "", ""
+		if err := rows.Scan(&title, &category); err != nil {
+			panic(err)
+		}
+		if category_map[title] != nil {
+			category_map[title][category] = true
+		}
+	}
+	return category_map
+}
+
 func Get_category_document_count(db *sql.DB, category_name string) int {
 	count := 0
 	Query_row_DB(
