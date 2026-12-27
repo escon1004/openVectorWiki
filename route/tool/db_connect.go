@@ -440,8 +440,12 @@ func DB_connect_init() (*sql.DB, error) {
 }
 
 func DB_connect() *sql.DB {
+	open := DB_open_set
+	if DB_pool_use(db_set["db_type"]) {
+		open = DB_pool_open
+	}
 
-	db, err := DB_open_set(db_set)
+	db, err := open(db_set)
 	if err != nil {
 		panic(err)
 	}

@@ -147,7 +147,7 @@ func Get_data_title(db *sql.DB, title string) (string, bool) {
 	data := ""
 	exists := Query_row_DB(
 		db,
-		"select title from data where title = ?",
+		Data_title_query,
 		[]any{&data},
 		title,
 	)

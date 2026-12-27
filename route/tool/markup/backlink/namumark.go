@@ -68,7 +68,7 @@ func Find_namumark_document(db *sql.DB, name string) (string, bool) {
 	}
 
 	actual := ""
-	query := "select title from data where title = ?"
+	query := tool.Data_title_query
 	case_insensitive := ""
 	tool.Query_row_DB(db, "select data from other where name = 'link_case_insensitive'", []any{&case_insensitive})
 	if case_insensitive != "" {

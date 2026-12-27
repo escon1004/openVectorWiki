@@ -37,6 +37,9 @@ func Get_render_with_requester(db *sql.DB, doc_name string, data string, render_
 	if render_type == "normal" || render_type == "api_view" || render_type == "api_from" || render_type == "api_include" || render_type == "backlink" {
 		markup = tool.Get_document_markup(db, doc_name, "document")
 	}
+	if render_type != "backlink" {
+		tool.DB_link_preload(db, doc_name)
+	}
 	now_time := time.Now().UnixNano()
 	render_name := strconv.Itoa(int(now_time))
 
