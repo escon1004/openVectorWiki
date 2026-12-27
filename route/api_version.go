@@ -30,7 +30,7 @@ type server_update_version_data struct {
 }
 
 func Server_update_version_fetch(branch string) (server_update_version_data, error) {
-	version_url := "https://raw.githubusercontent.com/openNAMU/openNAMU/refs/heads/" + branch + "/version.json"
+	version_url := "https://raw.githubusercontent.com/escon1004/openVectorWiki/refs/heads/" + branch + "/version.json"
 	request, err := http.NewRequest(http.MethodGet, version_url, nil)
 	if err != nil {
 		return server_update_version_data{}, err

@@ -8,7 +8,7 @@ openVectorWiki is a Go-based wiki engine built on [openNAMU](https://github.com/
 
 ## Changes in this fork
 
-This fork adds features for a game wiki on top of the [openNAMU](https://github.com/openNAMU/openNAMU) `beta` branch (v4.24.1.2). The release binaries and Docker Hub image below are those of the original openNAMU and do not include these changes. Build this fork from source.
+This fork adds features for a game wiki on top of the [openNAMU](https://github.com/openNAMU/openNAMU) `beta` branch (v4.24.1.2).
 
 ### Added
 
@@ -30,7 +30,7 @@ When hybrid search is on, the contents of all documents, including those with re
 
 ## Getting Started
 
-Download the binary for your operating system and architecture from the [Releases page](https://github.com/openNAMU/openNAMU/releases).
+Download the binary for your operating system and architecture from the [Releases page](https://github.com/escon1004/openVectorWiki/releases).
 
 | Operating system | Binary |
 | --- | --- |
@@ -46,18 +46,18 @@ Download the binary for your operating system and architecture from the [Release
 ./main.amd64.bin
 ```
 
-### Docker Hub
+### Docker
 
 The image publishes `linux/amd64` and `linux/arm64` builds. The `latest` tag follows stable releases; use a version tag to pin a release.
 
 ```sh
-docker run -d --name opennamu --restart unless-stopped \
+docker run -d --name openvectorwiki --restart unless-stopped \
   -p 3000:3000 \
-  -v opennamu-data:/data \
-  opennamu/opennamu:latest
+  -v openvectorwiki-data:/data \
+  ghcr.io/escon1004/openvectorwiki:latest
 ```
 
-The `/data` volume stores the database, `data/set.json`, uploaded files, and other runtime data. Keep it when replacing the container with a newer image. The image runs as UID/GID `10001`; named Docker volumes are ready to use, while a bind-mounted directory must be writable by that ID. Container upgrades should use a new image rather than enabling openNAMU's in-place binary updater.
+The `/data` volume stores the database, `data/set.json`, uploaded files, and other runtime data. Keep it when replacing the container with a newer image. The image runs as UID/GID `10001`; named Docker volumes are ready to use, while a bind-mounted directory must be writable by that ID. Container upgrades should use a new image rather than enabling the in-place binary updater.
 
 ### Alpine Linux
 
@@ -163,9 +163,9 @@ If a skin has `.scss` (or `.sass`) next to the CSS path and no `.css` file exist
 - Skins using `.cache_vN` should bump the version when SCSS changes.
 - Built-in skins embedded in the binary ship compiled CSS and are not targeted by this feature.
 
-### Docker Hub publishing (maintainers)
+### Publishing a release (maintainers)
 
-The tag release workflow publishes a multi-platform image after the binary release succeeds. To enable it, set the GitHub Actions repository variable `DOCKERHUB_PUBLISH` to `true`, add the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets (use a Docker Hub access token), and, if needed, set `DOCKERHUB_IMAGE` to the lowercase `namespace/repository` image name. The default image is `opennamu/opennamu`. Version tags are published as-is; `latest` is only moved by tags without a prerelease suffix.
+Set `r_ver` in `version.json` and push a tag with the same name, such as `v0.1.0`. The workflow runs the tests, publishes the binaries on the Releases page, and then publishes a multi-platform image to `ghcr.io/escon1004/openvectorwiki`. `latest` is only moved by tags without a prerelease suffix.
 
 ## Database configuration
 

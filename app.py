@@ -32,7 +32,7 @@ binary_name_map = {
 
 download_timeout = 60
 download_chunk_size = 1024 * 1024
-remote_version_url = "https://raw.githubusercontent.com/openNAMU/openNAMU/refs/heads/beta/version.json"
+remote_version_url = "https://raw.githubusercontent.com/escon1004/openVectorWiki/refs/heads/beta/version.json"
 
 
 def get_architecture():
@@ -82,7 +82,7 @@ def get_release_tag():
 
 def download_binary(binary_path):
     release_tag = get_release_tag()
-    binary_url = "https://github.com/openNAMU/openNAMU/releases/download/" + quote(release_tag, safe="") + "/" + binary_path.name
+    binary_url = "https://github.com/escon1004/openVectorWiki/releases/download/" + quote(release_tag, safe="") + "/" + binary_path.name
     temporary_path = binary_path.with_name(binary_path.name + ".download")
     request = Request(
         binary_url,

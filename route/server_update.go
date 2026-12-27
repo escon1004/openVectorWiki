@@ -59,7 +59,7 @@ func Get_server_update_url(branch string) (string, error) {
 		return "", err
 	}
 
-	return "https://github.com/openNAMU/openNAMU/releases/download/" + url.PathEscape(release_tag) + "/" + binary_name, nil
+	return "https://github.com/escon1004/openVectorWiki/releases/download/" + url.PathEscape(release_tag) + "/" + binary_name, nil
 }
 
 func Get_server_update_checksum_url(binary_url string) (string, error) {

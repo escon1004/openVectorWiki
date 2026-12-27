@@ -53,8 +53,8 @@ func Test_server_update_branch_resolution(t *testing.T) {
 		t.Fatalf("binary name: %v", err)
 	}
 
-	const raw_prefix = "https://raw.githubusercontent.com/openNAMU/openNAMU/refs/heads/"
-	const download_prefix = "https://github.com/openNAMU/openNAMU/releases/download/"
+	const raw_prefix = "https://raw.githubusercontent.com/escon1004/openVectorWiki/refs/heads/"
+	const download_prefix = "https://github.com/escon1004/openVectorWiki/releases/download/"
 
 	restore := Server_update_test_mock(map[string]func(*http.Request) (*http.Response, error){
 		raw_prefix + "stable/version.json": func(request *http.Request) (*http.Response, error) {

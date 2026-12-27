@@ -8,7 +8,7 @@ openVectorWiki는 [openNAMU](https://github.com/openNAMU/openNAMU)를 바탕으�
 
 ## 이 포크에서 바뀐 점
 
-[openNAMU](https://github.com/openNAMU/openNAMU) `beta` 브랜치(v4.24.1.2)를 바탕으로 게임 위키에 필요한 기능을 더했습니다. 아래 릴리즈 바이너리와 Docker Hub 이미지는 원본 openNAMU의 것이며, 이 포크의 변경 사항은 들어 있지 않습니다. 이 포크는 소스에서 빌드해야 합니다.
+[openNAMU](https://github.com/openNAMU/openNAMU) `beta` 브랜치(v4.24.1.2)를 바탕으로 게임 위키에 필요한 기능을 더했습니다.
 
 ### 추가한 기능
 
@@ -32,7 +32,7 @@ openVectorWiki는 [openNAMU](https://github.com/openNAMU/openNAMU)를 바탕으�
 
 릴리즈 페이지에서 사용하는 운영체제와 아키텍처에 맞는 바이너리를 내려받아 실행할 수 있습니다.
 
-[릴리즈 페이지](https://github.com/openNAMU/openNAMU/releases)에서 다음 파일 중 하나를 내려받으세요.
+[릴리즈 페이지](https://github.com/escon1004/openVectorWiki/releases)에서 다음 파일 중 하나를 내려받으세요.
 
 | 운영체제 | 바이너리 |
 | --- | --- |
@@ -48,18 +48,18 @@ openVectorWiki는 [openNAMU](https://github.com/openNAMU/openNAMU)를 바탕으�
 ./main.amd64.bin
 ```
 
-### Docker Hub
+### Docker
 
 이미지는 `linux/amd64`, `linux/arm64`를 지원합니다. `latest`는 정식 릴리즈에만 갱신되므로 버전을 고정하려면 버전 태그를 사용하세요.
 
 ```sh
-docker run -d --name opennamu --restart unless-stopped \
+docker run -d --name openvectorwiki --restart unless-stopped \
   -p 3000:3000 \
-  -v opennamu-data:/data \
-  opennamu/opennamu:latest
+  -v openvectorwiki-data:/data \
+  ghcr.io/escon1004/openvectorwiki:latest
 ```
 
-`/data` 볼륨에 DB, `data/set.json`, 업로드 파일 등 실행 중 생성되는 데이터가 저장됩니다. 새 이미지로 컨테이너를 교체할 때도 이 볼륨을 유지하세요. 이미지는 UID/GID `10001`로 실행됩니다. Docker named volume은 바로 사용할 수 있지만, 호스트 디렉터리를 bind mount할 때는 해당 UID가 쓸 수 있어야 합니다. 컨테이너에서는 openNAMU 자체 바이너리 업데이트 대신 새 이미지를 받아 교체하세요.
+`/data` 볼륨에 DB, `data/set.json`, 업로드 파일 등 실행 중 생성되는 데이터가 저장됩니다. 새 이미지로 컨테이너를 교체할 때도 이 볼륨을 유지하세요. 이미지는 UID/GID `10001`로 실행됩니다. Docker named volume은 바로 사용할 수 있지만, 호스트 디렉터리를 bind mount할 때는 해당 UID가 쓸 수 있어야 합니다. 컨테이너에서는 자체 바이너리 업데이트 대신 새 이미지를 받아 교체하세요.
 
 ### Alpine Linux
 
@@ -153,9 +153,9 @@ go vet ./...
 - `.cache_vN` 캐시를 쓰는 스킨은 SCSS를 바꿀 때 버전을 올리세요.
 - 바이너리에 내장된 기본 스킨은 컴파일된 CSS를 포함하므로 이 기능의 대상이 아닙니다.
 
-### Docker Hub 이미지 게시 (관리자)
+### 릴리즈 게시 (관리자)
 
-태그 릴리즈 워크플로는 바이너리 릴리즈가 성공한 뒤 멀티아키텍처 이미지를 게시합니다. 활성화하려면 GitHub Actions 저장소 변수 `DOCKERHUB_PUBLISH`를 `true`로 설정하고, Docker Hub 액세스 토큰을 `DOCKERHUB_TOKEN` 시크릿으로, 로그인 이름을 `DOCKERHUB_USERNAME` 시크릿으로 등록하세요. 필요하면 `DOCKERHUB_IMAGE` 변수에 소문자 `namespace/repository` 이름을 설정합니다. 기본 이미지는 `opennamu/opennamu`입니다. 버전 태그는 그대로 게시하고, 하이픈이 없는 정식 태그만 `latest`를 갱신합니다.
+`version.json`의 `r_ver`를 고치고 `v0.1.0`처럼 같은 이름의 태그를 올리세요. 워크플로가 테스트를 거쳐 릴리즈 페이지에 바이너리를 올린 뒤 멀티아키텍처 이미지를 `ghcr.io/escon1004/openvectorwiki`에 게시합니다. 하이픈이 없는 정식 태그만 `latest`를 갱신합니다.
 
 ## 데이터베이스 설정
 
