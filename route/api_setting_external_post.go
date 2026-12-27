@@ -77,6 +77,11 @@ func Api_setting_external_post(config tool.Config, form map[string]string) *tool
 		}
 		form[name] = strconv.Itoa(limit)
 	}
+	form["oauth_oidc_name"] = strings.TrimSpace(form["oauth_oidc_name"])
+	form["oauth_oidc_issuer"] = strings.TrimSpace(form["oauth_oidc_issuer"])
+	if form["oauth_oidc_issuer"] != "" && !Oauth_issuer_valid(form["oauth_oidc_issuer"]) {
+		return tool.Api_error_general("invalid data")
+	}
 	for _, provider := range Oauth_provider_ids() {
 		prefix := "oauth_" + provider + "_"
 		secret_name := prefix + "client_secret"

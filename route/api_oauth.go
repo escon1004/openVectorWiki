@@ -1,7 +1,9 @@
 package route
 
 import (
+	"crypto/sha256"
 	"database/sql"
+	"encoding/base64"
 	stdjson "encoding/json"
 	"errors"
 	"fmt"
@@ -9,6 +11,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -26,6 +29,9 @@ type Oauth_provider struct {
 	token_state        bool
 	token_redirect_uri bool
 	can_register       bool
+	use_pkce           bool
+	token_basic_auth   bool
+	issuer             string
 }
 
 var oauth_provider_list = []Oauth_provider{
@@ -83,6 +89,14 @@ var oauth_provider_list = []Oauth_provider{
 		token_redirect_uri: true,
 		can_register:       true,
 	},
+	{
+		id:                 "oidc",
+		scope:              "openid",
+		use_grant_type:     true,
+		token_redirect_uri: true,
+		can_register:       true,
+		use_pkce:           true,
+	},
 }
 
 var (
@@ -112,6 +126,7 @@ type Oauth_provider_settings struct {
 	client_id     string
 	client_secret string
 	redirect_uri  string
+	issuer        string
 }
 
 func Oauth_provider_settings_load(db *sql.DB, provider string) Oauth_provider_settings {
@@ -120,6 +135,9 @@ func Oauth_provider_settings_load(db *sql.DB, provider string) Oauth_provider_se
 		client_id:     strings.TrimSpace(tool.Get_setting_value_exact(db, prefix+"client_id", "", "")),
 		client_secret: strings.TrimSpace(tool.Get_setting_value_exact(db, prefix+"client_secret", "", "")),
 		redirect_uri:  strings.TrimSpace(tool.Get_setting_value_exact(db, prefix+"redirect_uri", "", "")),
+	}
+	if provider == "oidc" {
+		settings.issuer = strings.TrimSpace(tool.Get_setting_value_exact(db, prefix+"issuer", "", ""))
 	}
 	if provider == "github" {
 		if settings.client_id == "" {
@@ -143,7 +161,71 @@ func Oauth_provider_configured(db *sql.DB, provider string) bool {
 	if _, ok := Oauth_provider_find(provider); !ok {
 		return false
 	}
-	return Oauth_provider_settings_ready(Oauth_provider_settings_load(db, provider))
+	settings := Oauth_provider_settings_load(db, provider)
+	return Oauth_provider_settings_ready(settings) && (provider != "oidc" || settings.issuer != "")
+}
+
+func Oauth_provider_name(db *sql.DB, provider string) string {
+	if provider == "oidc" {
+		if name := strings.TrimSpace(tool.Get_setting_value_exact(db, "oauth_oidc_name", "", "")); name != "" {
+			return tool.HTML_escape(name)
+		}
+	}
+	return tool.Get_language(db, "oauth_provider_"+provider, true)
+}
+
+func Oauth_url_parse(target string) (*url.URL, bool) {
+	parsed, err := url.Parse(target)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+		return nil, false
+	}
+	return parsed, true
+}
+
+func Oauth_issuer_valid(issuer string) bool {
+	parsed, valid := Oauth_url_parse(issuer)
+	return valid && parsed.User == nil && !strings.ContainsAny(issuer, "?#")
+}
+
+func Oauth_provider_resolve(provider Oauth_provider, settings Oauth_provider_settings) (Oauth_provider, error) {
+	if provider.id != "oidc" {
+		return provider, nil
+	}
+	if !Oauth_issuer_valid(settings.issuer) {
+		return provider, errors.New("oidc issuer is invalid")
+	}
+
+	issuer := strings.TrimRight(settings.issuer, "/")
+	body, err := Oauth_http_get(issuer+"/.well-known/openid-configuration", "")
+	if err != nil {
+		return provider, err
+	}
+	data := struct {
+		Issuer             string   `json:"issuer"`
+		Authorize_url      string   `json:"authorization_endpoint"`
+		Token_url          string   `json:"token_endpoint"`
+		User_url           string   `json:"userinfo_endpoint"`
+		Token_auth_methods []string `json:"token_endpoint_auth_methods_supported"`
+	}{}
+	if err := stdjson.Unmarshal(body, &data); err != nil {
+		return provider, err
+	}
+	if strings.TrimRight(data.Issuer, "/") != issuer {
+		return provider, errors.New("oidc issuer does not match")
+	}
+	for _, target := range []string{data.Authorize_url, data.Token_url, data.User_url} {
+		parsed, valid := Oauth_url_parse(target)
+		if !valid || (parsed.Scheme != "https" && strings.HasPrefix(strings.ToLower(issuer), "https:")) {
+			return provider, errors.New("oidc endpoint is missing or invalid")
+		}
+	}
+
+	provider.issuer = issuer
+	provider.authorize_url = data.Authorize_url
+	provider.token_url = data.Token_url
+	provider.user_url = data.User_url
+	provider.token_basic_auth = !slices.Contains(data.Token_auth_methods, "client_secret_post")
+	return provider, nil
 }
 
 type Api_oauth_start_result struct {
@@ -176,12 +258,17 @@ func Api_oauth_start(config tool.Config, provider string, mode string) (Api_oaut
 		return return_data, tool.Api_error_require_auth("")
 	}
 
-	settings := Oauth_provider_settings_load(db, provider_def.id)
-	if !Oauth_provider_settings_ready(settings) {
+	if !Oauth_provider_configured(db, provider_def.id) {
 		return return_data, tool.Api_error_general("oauth not configured")
 	}
 	if config.Session == nil {
 		return return_data, tool.Api_error_general("error")
+	}
+	settings := Oauth_provider_settings_load(db, provider_def.id)
+	provider_def, err := Oauth_provider_resolve(provider_def, settings)
+	if err != nil {
+		log.Printf("[OAUTH] %s discovery failed: %v", provider_def.id, err)
+		return return_data, tool.Api_error_general("oauth error")
 	}
 
 	state := tool.Get_random_key(32)
@@ -193,6 +280,11 @@ func Api_oauth_start(config tool.Config, provider string, mode string) (Api_oaut
 	} else {
 		config.Session.Delete("oauth_link_user")
 	}
+	code_verifier := ""
+	if provider_def.use_pkce {
+		code_verifier = tool.Get_random_key(64)
+	}
+	config.Session.Set("oauth_code_verifier", code_verifier)
 	if err := config.Session.Save(); err != nil {
 		return return_data, tool.Api_error_general("session save error")
 	}
@@ -211,10 +303,19 @@ func Api_oauth_start(config tool.Config, provider string, mode string) (Api_oaut
 	if provider_def.id == "google" {
 		query.Set("prompt", "select_account")
 	}
+	if code_verifier != "" {
+		challenge := sha256.Sum256([]byte(code_verifier))
+		query.Set("code_challenge", base64.RawURLEncoding.EncodeToString(challenge[:]))
+		query.Set("code_challenge_method", "S256")
+	}
+	separator := "?"
+	if strings.Contains(provider_def.authorize_url, "?") {
+		separator = "&"
+	}
 
 	return Api_oauth_start_result{
 		Response: tool.Api_status_ok,
-		Url:      provider_def.authorize_url + "?" + query.Encode(),
+		Url:      provider_def.authorize_url + separator + query.Encode(),
 	}, nil
 }
 
@@ -229,10 +330,12 @@ type oauth_token_response struct {
 	Error_description string `json:"error_description"`
 }
 
-func Oauth_exchange_code(provider Oauth_provider, settings Oauth_provider_settings, code string, state string) (string, error) {
+func Oauth_exchange_code(provider Oauth_provider, settings Oauth_provider_settings, code string, state string, code_verifier string) (string, error) {
 	form := url.Values{}
-	form.Set("client_id", settings.client_id)
-	form.Set("client_secret", settings.client_secret)
+	if !provider.token_basic_auth {
+		form.Set("client_id", settings.client_id)
+		form.Set("client_secret", settings.client_secret)
+	}
 	form.Set("code", code)
 	if provider.token_redirect_uri {
 		form.Set("redirect_uri", settings.redirect_uri)
@@ -243,6 +346,9 @@ func Oauth_exchange_code(provider Oauth_provider, settings Oauth_provider_settin
 	if provider.token_state {
 		form.Set("state", state)
 	}
+	if code_verifier != "" {
+		form.Set("code_verifier", code_verifier)
+	}
 
 	request, err := http.NewRequest(http.MethodPost, provider.token_url, strings.NewReader(form.Encode()))
 	if err != nil {
@@ -250,6 +356,9 @@ func Oauth_exchange_code(provider Oauth_provider, settings Oauth_provider_settin
 	}
 	request.Header.Set("Accept", "application/json")
 	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	if provider.token_basic_auth {
+		request.SetBasicAuth(url.QueryEscape(settings.client_id), url.QueryEscape(settings.client_secret))
+	}
 	request.Header.Set("User-Agent", "openNAMU")
 
 	response, err := (&http.Client{Timeout: 10 * time.Second}).Do(request)
@@ -273,31 +382,41 @@ func Oauth_exchange_code(provider Oauth_provider, settings Oauth_provider_settin
 	return data.Access_token, nil
 }
 
-func Oauth_user_get(provider Oauth_provider, access_token string) (string, string, error) {
-	request, err := http.NewRequest(http.MethodGet, provider.user_url, nil)
+func Oauth_http_get(target string, access_token string) ([]byte, error) {
+	request, err := http.NewRequest(http.MethodGet, target, nil)
 	if err != nil {
-		return "", "", err
+		return nil, err
 	}
-	request.Header.Set("Authorization", "Bearer "+access_token)
+	if access_token != "" {
+		request.Header.Set("Authorization", "Bearer "+access_token)
+	}
 	request.Header.Set("Accept", "application/json")
 	request.Header.Set("User-Agent", "openNAMU")
 
 	response, err := (&http.Client{Timeout: 10 * time.Second}).Do(request)
 	if err != nil {
-		return "", "", err
+		return nil, err
 	}
 	defer response.Body.Close()
 
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return "", "", fmt.Errorf("oauth user status: %s", response.Status)
+		return nil, fmt.Errorf("oauth response status: %s", response.Status)
 	}
 
-	body, err := io.ReadAll(io.LimitReader(response.Body, 1<<20))
+	return io.ReadAll(io.LimitReader(response.Body, 1<<20))
+}
+
+func Oauth_user_get(provider Oauth_provider, access_token string) (string, string, error) {
+	body, err := Oauth_http_get(provider.user_url, access_token)
 	if err != nil {
 		return "", "", err
 	}
 
-	return Oauth_user_parse(provider.id, body)
+	oauth_id, oauth_login, err := Oauth_user_parse(provider.id, body)
+	if err == nil && provider.issuer != "" {
+		oauth_id = provider.issuer + "#" + oauth_id
+	}
+	return oauth_id, oauth_login, err
 }
 
 func Oauth_user_parse(provider_id string, body []byte) (string, string, error) {
@@ -389,7 +508,7 @@ func Oauth_user_parse(provider_id string, body []byte) (string, string, error) {
 			login = id
 		}
 		return id, login, nil
-	case "google":
+	case "google", "oidc":
 		data := struct {
 			Sub string `json:"sub"`
 		}{}
@@ -398,7 +517,7 @@ func Oauth_user_parse(provider_id string, body []byte) (string, string, error) {
 		}
 		id := strings.TrimSpace(data.Sub)
 		if id == "" || len(id) > 255 {
-			return "", "", errors.New("google user response is incomplete")
+			return "", "", errors.New(provider_id + " user response is incomplete")
 		}
 		return id, id, nil
 	default:
@@ -420,10 +539,12 @@ func Api_oauth_callback(config tool.Config, provider string, code string, state 
 	stored_provider, _ := config.Session.Get("oauth_provider").(string)
 	mode, _ := config.Session.Get("oauth_mode").(string)
 	link_user, _ := config.Session.Get("oauth_link_user").(string)
+	code_verifier, _ := config.Session.Get("oauth_code_verifier").(string)
 	config.Session.Delete("oauth_state")
 	config.Session.Delete("oauth_provider")
 	config.Session.Delete("oauth_mode")
 	config.Session.Delete("oauth_link_user")
+	config.Session.Delete("oauth_code_verifier")
 	_ = config.Session.Save()
 
 	if stored_state == "" || state == "" || stored_state != state || stored_provider != provider_def.id || (mode != "login" && mode != "link") {
@@ -441,12 +562,17 @@ func Api_oauth_callback(config tool.Config, provider string, code string, state 
 	db := tool.DB_connect()
 	defer tool.DB_close(db)
 
-	settings := Oauth_provider_settings_load(db, provider_def.id)
-	if !Oauth_provider_settings_ready(settings) {
+	if !Oauth_provider_configured(db, provider_def.id) {
 		return return_data, tool.Api_error_general("oauth not configured")
 	}
+	settings := Oauth_provider_settings_load(db, provider_def.id)
+	provider_def, err := Oauth_provider_resolve(provider_def, settings)
+	if err != nil {
+		log.Printf("[OAUTH] %s discovery failed: %v", provider_def.id, err)
+		return return_data, tool.Api_error_general("oauth error")
+	}
 
-	access_token, err := Oauth_exchange_code(provider_def, settings, code, state)
+	access_token, err := Oauth_exchange_code(provider_def, settings, code, state, code_verifier)
 	if err != nil {
 		log.Printf("[OAUTH] %s code exchange failed: %v", provider_def.id, err)
 		return return_data, tool.Api_error_general("oauth error")

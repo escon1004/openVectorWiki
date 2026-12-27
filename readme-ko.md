@@ -4,7 +4,7 @@
 [![Go 1.27 이상](https://img.shields.io/badge/go-%3E%3D1.27-blue.svg)](https://go.dev/)
 [![라이선스](https://img.shields.io/badge/license-BSD%203--Clause-lightgrey.svg)](./LICENSE)
 
-openVectorWiki는 [openNAMU](https://github.com/openNAMU/openNAMU)를 바탕으로 만든 Go 기반 위키 엔진입니다. Qdrant 기반 벡터/BM25 하이브리드 검색을 지원하며, MCP와 구글 로그인도 쓸 수 있습니다.
+openVectorWiki는 [openNAMU](https://github.com/openNAMU/openNAMU)를 바탕으로 만든 Go 기반 위키 엔진입니다. Qdrant 기반 벡터/BM25 하이브리드 검색을 지원하며, MCP와 구글 로그인, OpenID Connect(OIDC) 로그인도 쓸 수 있습니다.
 
 ## 이 포크에서 바뀐 점
 
@@ -12,11 +12,12 @@ openVectorWiki는 [openNAMU](https://github.com/openNAMU/openNAMU)를 바탕으�
 
 ### 추가한 기능
 
-구글 로그인, 하이브리드 검색, MCP는 기본으로 꺼져 있으며 `/setting/external`에서 설정합니다.
+구글 로그인, OIDC 로그인, 하이브리드 검색, MCP는 기본으로 꺼져 있으며 `/setting/external`에서 설정합니다.
 
 - **구글 로그인과 가입:** 구글 인증 뒤 닉네임을 정하면 가입됩니다. 이메일은 받지 않습니다. 구글에 등록할 콜백 주소는 `https://<위키 주소>/login/google/callback`입니다.
+- **OpenID Connect(OIDC) 로그인과 가입:** Keycloak, Auth0 같은 표준 OIDC 서비스를 연결합니다. 로그인 버튼 이름, 발급자 주소, 클라이언트 ID, 클라이언트 시크릿, 리다이렉트 URI를 입력하세요. 서비스에 등록할 콜백 주소는 `https://<위키 주소>/login/oidc/callback`입니다. 서비스가 디스커버리와 userinfo 주소를 지원해야 합니다. 이메일은 받지 않습니다. 발급자 주소를 바꾸면 이전 주소로 연결한 계정은 이어지지 않습니다.
 - **Qdrant 하이브리드 검색:** 본문을 검색할 때 의미(벡터)와 키워드(BM25)로 함께 찾아 결과를 합칩니다. 문서는 요약하지 않고 나눠서 색인합니다. Qdrant 1.17 이상과 OpenAI 호환 임베딩 API가 필요합니다. 제목 검색은 원본과 같습니다.
-- **MCP 서버:** AI 도구가 `/api/mcp`에서 봇 키로 문서를 검색하고 읽고 작성하고 편집할 수 있습니다. 사용자별로 분당 60회, 그중 작성과 편집은 10회까지가 기본값입니다. 작성과 편집에는 `api_edit` 권한이 필요합니다.
+- **MCP 서버:** AI 도구가 `/api/mcp`에서 봇 키로 문서를 검색하고 읽고 작성하고 편집할 수 있습니다. 사용자별로 분당 60회, 그중 작성과 편집은 10회까지가 기본값입니다. 소유자와 관리자에게는 횟수 제한이 없습니다. 작성과 편집에는 `api_edit` 권한이 필요합니다.
 - **새 기본 스킨 `gamewiki`:** PC와 모바일, 밝은 화면과 어두운 화면을 지원합니다. 기본 설정에서 원래 스킨 `ringo`로 바꿀 수 있습니다.
 
 하이브리드 검색을 켜면 열람이 제한된 문서를 포함한 모든 문서 내용과 방문자의 검색어가 임베딩 서버로 전송됩니다. 검색 결과는 열람 권한에 따라 걸러집니다.

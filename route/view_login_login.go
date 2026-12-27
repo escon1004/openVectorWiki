@@ -27,7 +27,13 @@ func View_login_login(config tool.Config) string {
         </form>`
 	for _, provider := range Oauth_provider_ids() {
 		if Oauth_provider_configured(db, provider) {
-			body += `<hr class="main_hr"><a href="/login/` + provider + `">` + tool.Get_language(db, "oauth_"+provider+"_login", true) + `</a>`
+			login_label := ""
+			if provider == "oidc" {
+				login_label = Oauth_provider_name(db, provider) + ` ` + tool.Get_language(db, "login", true)
+			} else {
+				login_label = tool.Get_language(db, "oauth_"+provider+"_login", true)
+			}
+			body += `<hr class="main_hr"><a href="/login/` + provider + `">` + login_label + `</a>`
 		}
 	}
 	return tool.Get_template(

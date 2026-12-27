@@ -75,6 +75,9 @@ func Mcp_rate_check(config tool.Config, is_write bool) (bool, int) {
 	db := tool.DB_connect()
 	defer tool.DB_close(db)
 
+	if tool.Check_permission(db, "admin", config.IP) {
+		return true, 0
+	}
 	if is_write {
 		return tool.Mcp_rate_take("write\n"+config.IP, tool.Mcp_rpm(db, "mcp_write_rpm", tool.Mcp_default_write_rpm), time.Now())
 	}

@@ -28,7 +28,7 @@ func Mcp_test_call(t *testing.T, config tool.Config, read_only bool, name string
 func Test_mcp_document_tools(t *testing.T) {
 	db := Setup_raw_test_db(t)
 	defer tool.DB_close(db)
-	if _, err := db.Exec("insert into other (name, data, coverage) values ('mcp_write_rpm', '6', '')"); err != nil {
+	if _, err := db.Exec("insert into other (name, data, coverage) values ('mcp_write_rpm', '1', '')"); err != nil {
 		t.Fatal(err)
 	}
 	owner := Identifier_config("admin_ip")
@@ -57,11 +57,11 @@ func Test_mcp_document_tools(t *testing.T) {
 	if text, failed := Mcp_test_call(t, owner, false, "edit_document", map[string]any{"title": "새 문서", "base_revision": "2", "content": "  "}); !failed || !strings.Contains(text, "emptied") {
 		t.Fatalf("empty edit = %s", text)
 	}
-	if text, failed := Mcp_test_call(t, owner, false, "edit_document", map[string]any{"title": "새 문서", "base_revision": "2", "content": "제한"}); !failed || !strings.Contains(text, "rate limit") {
-		t.Fatalf("write limit = %s", text)
+	if text, failed := Mcp_test_call(t, owner, false, "edit_document", map[string]any{"title": "새 문서", "base_revision": "2", "content": "제한"}); failed || !strings.Contains(text, `"revision":"3"`) {
+		t.Fatalf("owner over the write limit = %s", text)
 	}
 	history, failed := Mcp_test_call(t, owner, false, "document_history", map[string]any{"title": "새 문서"})
-	if failed || strings.Count(history, `"revision"`) != 2 {
+	if failed || strings.Count(history, `"revision"`) != 3 {
 		t.Fatalf("history = %s", history)
 	}
 
@@ -70,6 +70,17 @@ func Test_mcp_document_tools(t *testing.T) {
 	}
 	if text, failed := Mcp_test_call(t, user, false, "create_document", map[string]any{"title": "거부", "content": "내용"}); !failed || !strings.Contains(text, "api_edit") {
 		t.Fatalf("create without permission = %s", text)
+	}
+	for _, permission := range []string{"api_edit", "admin_default_feature"} {
+		if _, err := db.Exec("insert into alist (name, acl) values ('regular_group', ?)", permission); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if text, failed := Mcp_test_call(t, user, false, "create_document", map[string]any{"title": "사용자 문서", "content": "내용"}); failed {
+		t.Fatalf("user create = %s", text)
+	}
+	if text, failed := Mcp_test_call(t, user, false, "create_document", map[string]any{"title": "사용자 문서 2", "content": "내용"}); !failed || !strings.Contains(text, "rate limit") {
+		t.Fatalf("user write limit = %s", text)
 	}
 	if text, failed := Mcp_test_call(t, owner, true, "create_document", map[string]any{"title": "거부", "content": "내용"}); !failed || !strings.Contains(text, "read only") {
 		t.Fatalf("read only create = %s", text)
@@ -97,6 +108,29 @@ func Test_mcp_protocol(t *testing.T) {
 	}
 	if len(route.Mcp_tool_list(true)) != 4 || len(route.Mcp_tool_list(false)) != 6 {
 		t.Fatal("unexpected tool list")
+	}
+}
+
+func Test_mcp_rate_limit_admin(t *testing.T) {
+	db := Setup_raw_test_db(t)
+	defer tool.DB_close(db)
+	for _, query := range []string{
+		"insert into other (name, data, coverage) values ('mcp_rpm', '1', '')",
+		"insert into other (name, data, coverage) values ('mcp_write_rpm', '1', '')",
+		"insert into alist (name, acl) values ('mcp_admin_group', 'admin')",
+		"insert into user_set (id, name, data) values ('mcp_admin', 'acl', 'mcp_admin_group')",
+	} {
+		if _, err := db.Exec(query); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, unlimited := range map[string]bool{"admin_ip": true, "mcp_admin": true, "regular_ip": false} {
+		for _, is_write := range []bool{false, true} {
+			route.Mcp_rate_check(Identifier_config(name), is_write)
+			if allowed, _ := route.Mcp_rate_check(Identifier_config(name), is_write); allowed != unlimited {
+				t.Errorf("%s second request (write %v) allowed = %v", name, is_write, allowed)
+			}
+		}
 	}
 }
 

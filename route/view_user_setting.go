@@ -130,7 +130,7 @@ func View_user_setting(config tool.Config, values url.Values) string {
 		if !Oauth_provider_configured(db, provider) && linked_login == "" {
 			continue
 		}
-		provider_name := tool.Get_language(db, "oauth_provider_"+provider, true)
+		provider_name := Oauth_provider_name(db, provider)
 		oauth_html += `<h3>` + provider_name + `</h3>`
 		if linked_login != "" {
 			oauth_html += `<div>` + tool.Get_language(db, "oauth_linked", true) + ` : ` + tool.HTML_escape(linked_login) + `</div><hr class="main_hr">`

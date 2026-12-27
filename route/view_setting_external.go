@@ -50,6 +50,9 @@ func Setting_external_fields() []setting_field {
 	}
 	for _, provider := range Oauth_provider_ids() {
 		prefix := "oauth_" + provider + "_"
+		if provider == "oidc" {
+			fields = append(fields, setting_field{name: prefix + "name"}, setting_field{name: prefix + "issuer"})
+		}
 		fields = append(fields,
 			setting_field{name: prefix + "client_id"},
 			setting_field{name: prefix + "client_secret"},
@@ -169,6 +172,7 @@ func View_setting_external_data(db *sql.DB, config tool.Config, values map[strin
 		"kakao":   "https://developers.kakao.com/docs/latest/en/kakaologin/common",
 		"naver":   "https://developers.naver.com/docs/login/api/api.md",
 		"google":  "https://developers.google.com/identity/openid-connect/openid-connect",
+		"oidc":    "https://openid.net/developers/how-connect-works/",
 	}
 	for _, provider := range Oauth_provider_ids() {
 		prefix := "oauth_" + provider + "_"
@@ -176,6 +180,12 @@ func View_setting_external_data(db *sql.DB, config tool.Config, values map[strin
 		data.WriteString(`<h2>` + provider_name + ` ` + lang("oauth") + `</h2>`)
 		data.WriteString(`<a href="` + oauth_docs[provider] + `">(` + provider_name + `)</a>` + Main_hr())
 		data.WriteString(`<p>` + lang("oauth_help") + ` (/login/` + provider + `/callback)</p>` + Main_hr())
+		if provider == "oidc" {
+			data.WriteString(`<label for="` + prefix + `name">` + lang("oauth_oidc_name") + `</label>` + Main_hr())
+			data.WriteString(Setting_input(prefix+"name", values[prefix+"name"], "text") + Main_hr())
+			data.WriteString(`<label for="` + prefix + `issuer">` + lang("oauth_oidc_issuer") + `</label>` + Main_hr())
+			data.WriteString(Setting_input(prefix+"issuer", values[prefix+"issuer"], "text", "https://auth.example.com") + Main_hr())
+		}
 		data.WriteString(`<label for="` + prefix + `client_id">` + lang("oauth_client_id") + `</label>` + Main_hr())
 		data.WriteString(Setting_input(prefix+"client_id", values[prefix+"client_id"], "text") + Main_hr())
 		data.WriteString(`<label for="` + prefix + `client_secret">` + lang("oauth_client_secret") + `</label>` + Main_hr())

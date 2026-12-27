@@ -4,7 +4,7 @@
 [![Go 1.27+](https://img.shields.io/badge/go-%3E%3D1.27-blue.svg)](https://go.dev/)
 [![LICENSE](https://img.shields.io/badge/license-BSD%203--Clause-lightgrey.svg)](./LICENSE)
 
-openVectorWiki is a Go-based wiki engine built on [openNAMU](https://github.com/openNAMU/openNAMU). It supports Qdrant-based hybrid search (vector + BM25), along with MCP and Google sign-in.
+openVectorWiki is a Go-based wiki engine built on [openNAMU](https://github.com/openNAMU/openNAMU). It supports Qdrant-based hybrid search (vector + BM25), along with MCP, Google sign-in and OpenID Connect (OIDC) sign-in.
 
 ## Changes in this fork
 
@@ -12,11 +12,12 @@ This fork adds features for a game wiki on top of the [openNAMU](https://github.
 
 ### Added
 
-Google sign-in, hybrid search and MCP are off by default. Configure them at `/setting/external`.
+Google sign-in, OIDC sign-in, hybrid search and MCP are off by default. Configure them at `/setting/external`.
 
 - **Google sign-in and registration:** Visitors register by choosing a nickname after Google authentication. Email addresses are not collected. The callback URL to register with Google is `https://<wiki address>/login/google/callback`.
+- **OpenID Connect (OIDC) sign-in and registration:** Connects a standard OIDC provider such as Keycloak or Auth0. Enter the login button name, issuer URL, client ID, client secret and redirect URI. The callback URL to register with the provider is `https://<wiki address>/login/oidc/callback`. The provider must support discovery and the userinfo endpoint. Email addresses are not collected. Changing the issuer URL disconnects accounts linked through the previous one.
 - **Qdrant hybrid search:** Full-text searches look up meaning (vectors) and keywords (BM25) together and merge the results. Documents are split into chunks, not summarized. Requires Qdrant 1.17 or later and an OpenAI-compatible embedding API. Title search works as in the original.
-- **MCP server:** AI tools can search, read, create and edit documents at `/api/mcp` with a bot key. The default limit is 60 requests per minute per user, of which 10 may create or edit. Creating and editing require the `api_edit` permission.
+- **MCP server:** AI tools can search, read, create and edit documents at `/api/mcp` with a bot key. The default limit is 60 requests per minute per user, of which 10 may create or edit. Owners and administrators are not limited. Creating and editing require the `api_edit` permission.
 - **New default skin `gamewiki`:** Supports desktop and mobile, in light and dark modes. The original `ringo` skin can be selected in the main settings.
 
 When hybrid search is on, the contents of all documents, including those with restricted access, and visitors' search terms are sent to the embedding server. Search results are filtered by read permission.
