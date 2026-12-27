@@ -133,8 +133,8 @@ article#title { display: flex; align-items: flex-start; justify-content: space-b
 .opennamu_main input, .opennamu_main textarea, .opennamu_main select, .opennamu_main button { padding: 10px 14px; border: 1px solid var(--gw_line); border-radius: 8px; background: var(--gw_bg); color: var(--gw_ink); font: 400 15px/1.5 var(--gw_font); }
 .opennamu_main select, .opennamu_main button { max-width: 100%; }
 .opennamu_main form:not(:has(textarea)) input:not([type="checkbox"], [type="radio"]) { max-width: 640px; }
-.opennamu_main a[href="/login/google"] { display: inline-block; padding: 9px 18px; border: 1px solid var(--gw_line); border-radius: 8px; color: var(--gw_ink); font-weight: 600; }
-.opennamu_main a[href="/login/google"]:hover { background: var(--gw_soft); text-decoration: none; }
+.opennamu_main a[href="/login/google"], .opennamu_main a[href="/login/oidc"] { display: inline-block; padding: 9px 18px; border: 1px solid var(--gw_line); border-radius: 8px; color: var(--gw_ink); font-weight: 600; }
+.opennamu_main a[href="/login/google"]:hover, .opennamu_main a[href="/login/oidc"]:hover { background: var(--gw_soft); text-decoration: none; }
 .opennamu_main textarea { font-family: Consolas, "D2Coding", "Malgun Gothic", monospace; }
 .opennamu_main input:focus, .opennamu_main textarea:focus, .opennamu_main select:focus { border-color: var(--gw_accent); outline: 1px solid var(--gw_accent); }
 .opennamu_main input[type="checkbox"], .opennamu_main input[type="radio"] { width: 17px; height: 17px; padding: 0; vertical-align: -3px; accent-color: var(--gw_accent); }
