@@ -279,8 +279,15 @@ func DB_pool_cache_key(query string, args []any) (string, bool) {
 
 func DB_pool_arg_list(named_args []driver.NamedValue) []any {
 	args := make([]any, len(named_args))
+	postgres := Get_DB_type() == "postgres"
 	for index, arg := range named_args {
 		args[index] = arg.Value
+		if postgres {
+			switch arg.Value.(type) {
+			case int, int32, int64:
+				args[index] = fmt.Sprint(arg.Value)
+			}
+		}
 	}
 	return args
 }

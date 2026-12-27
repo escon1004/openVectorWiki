@@ -849,7 +849,7 @@ func Get_ua_simple_rows(db *sql.DB, name string, name_is_ip bool, offset int, li
 	}
 	rows := Query_DB(
 		db,
-		"select distinct "+other_column+" from ua_d where "+name_column+" = ? order by today desc limit ?, ?",
+		"select "+other_column+" from ua_d where "+name_column+" = ? group by "+other_column+" order by max(today) desc limit ?, ?",
 		name,
 		offset,
 		limit,

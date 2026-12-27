@@ -43,7 +43,8 @@ func Test_db_pool_table_list(t *testing.T) {
 	}
 }
 
-func Test_db_pool_live(t *testing.T) {
+func Setup_db_pool_live(t *testing.T) *sql.DB {
+	t.Helper()
 	db_type := os.Getenv("OPENNAMU_TEST_DB_POOL_TYPE")
 	if db_type == "" {
 		t.Skip("OPENNAMU_TEST_DB_POOL_TYPE is not set")
@@ -58,8 +59,12 @@ func Test_db_pool_live(t *testing.T) {
 	t.Setenv("NAMU_DB_TYPE", db_type)
 	t.Setenv("NAMU_DB", fmt.Sprintf("pool_%d", time.Now().UnixNano()))
 	tool.DB_init()
+	return tool.DB_connect()
+}
 
-	db := tool.DB_connect()
+func Test_db_pool_live(t *testing.T) {
+	db := Setup_db_pool_live(t)
+	db_type := os.Getenv("OPENNAMU_TEST_DB_POOL_TYPE")
 	defer tool.DB_close(db)
 	read := func() string {
 		data := ""

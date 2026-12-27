@@ -22,6 +22,8 @@ func Test_db_change_postgres_placeholders(t *testing.T) {
 		{"numeric text", "select id from history order by id + 0 desc", "select id from history order by coalesce(cast(nullif(id, '') as bigint), 0) desc"},
 		{"numeric column", "select sum(v.set_data + 0) from data_set v", "select sum(coalesce(cast(nullif(v.set_data, '') as bigint), 0)) from data_set v"},
 		{"parameter numeric", "select id from history where id + 0 > ? + 0", "select id from history where coalesce(cast(nullif(id, '') as bigint), 0) > cast($1 as bigint)"},
+		{"numeric group", "select id from history order by coalesce(data, '(0') + 0 desc, (id) + 0 desc", "select id from history order by coalesce(cast(nullif(cast(coalesce(data, '(0') as text), '') as bigint), 0) desc, coalesce(cast(nullif(cast((id) as text), '') as bigint), 0) desc"},
+		{"instr", "select instr(id, '-') from history", "select strpos(id, '-') from history"},
 		{"case insensitive like", "select title from data where data collate nocase like ? escape '!'", "select title from data where data ilike $1 escape '!'"},
 		{"case insensitive equals", "select title from data where title = ? collate nocase", "select title from data where title = $1 collate opennamu_ci"},
 		{"get lock", "select get_lock(?, ?)", "select (case when pg_try_advisory_lock(hashtext($1), $2) then 1 else 0 end)::bigint"},

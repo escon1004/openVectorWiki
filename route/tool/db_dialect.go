@@ -8,10 +8,49 @@ import (
 
 var db_pg_numeric_zero_re = regexp.MustCompile(`\b([A-Za-z_][A-Za-z0-9_.]*)\s*\+\s*0\b`)
 var db_pg_param_zero_re = regexp.MustCompile(`\?\s*\+\s*0\b`)
+var db_pg_group_zero_re = regexp.MustCompile(`\)\s*\+\s*0\b`)
+var db_pg_instr_re = regexp.MustCompile(`(?i)\binstr\s*\(`)
 var db_pg_increment_re = regexp.MustCompile(`(?i)\bset\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*([A-Za-z_][A-Za-z0-9_]*)\s*\+\s*([0-9]+)`)
 
-func DB_change_postgres(data string) string {
+func DB_pg_group_start(data string, end int) int {
+	depth := 0
+	quoted := false
+	for index := end; index >= 0; index-- {
+		switch {
+		case data[index] == '\'':
+			quoted = !quoted
+		case quoted:
+		case data[index] == ')':
+			depth++
+		case data[index] == '(':
+			depth--
+			if depth == 0 {
+				for index > 0 && DB_pg_word_char(data[index-1]) {
+					index--
+				}
+				return index
+			}
+		}
+	}
+	return -1
+}
 
+func DB_pg_group_zero_change(data string) string {
+	match_list := db_pg_group_zero_re.FindAllStringIndex(data, -1)
+	for index := len(match_list) - 1; index >= 0; index-- {
+		end := match_list[index][0]
+		start := DB_pg_group_start(data, end)
+		if start < 0 {
+			continue
+		}
+		data = data[:start] + "coalesce(cast(nullif(cast(" + data[start:end+1] + " as text), '') as bigint), 0)" + data[match_list[index][1]:]
+	}
+	return data
+}
+
+func DB_change_postgres(data string) string {
+	data = DB_pg_group_zero_change(data)
+	data = db_pg_instr_re.ReplaceAllString(data, "strpos(")
 	data = db_pg_param_zero_re.ReplaceAllString(data, "cast(? as bigint)")
 	data = db_pg_numeric_zero_re.ReplaceAllString(data, "coalesce(cast(nullif($1, '') as bigint), 0)")
 

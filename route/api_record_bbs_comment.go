@@ -18,10 +18,12 @@ func Api_record_bbs_comment(config tool.Config, user_name string, page string) (
 
 	rows := tool.Query_DB(
 		db,
-		`select case when u.set_id like '-1-%' then '-1' else substr(u.set_id, 1, instr(u.set_id, '-') - 1) end as bbs_id, coalesce(max(d.set_data), '') as date
+		`select bbs_id, coalesce(max(date), '') from (
+		 select case when u.set_id like '-1-%' then '-1' else substr(u.set_id, 1, instr(u.set_id, '-') - 1) end as bbs_id, d.set_data as date
 		 from bbs_data u
 		 left join bbs_data d on d.set_name = 'comment_date' and d.set_id = u.set_id and d.set_code = u.set_code
 		 where u.set_name = 'comment_user_id' and u.set_data = ?
+		 ) comment_data
 		 group by bbs_id
 		 order by bbs_id + 0 desc
 		 limit ?, 50`,
