@@ -80,6 +80,17 @@ func File_upload_store_db(config tool.Config, db *sql.DB, doc_name string, file_
 			_, extension, _ := File_rename_parts(doc_name)
 			r2_object, store_err = r2_config.Upload(extension, file_reader, file_max_bytes)
 		}
+	} else {
+		var temp_file *os.File
+		if temp_file, store_err = os.CreateTemp("", "opennamu-upload-*"); store_err == nil {
+			defer os.Remove(temp_file.Name())
+			defer temp_file.Close()
+
+			if _, store_err = io.Copy(temp_file, io.LimitReader(file_reader, file_max_bytes+1)); store_err == nil {
+				_, store_err = temp_file.Seek(0, io.SeekStart)
+			}
+			file_reader = temp_file
+		}
 	}
 	if store_err == nil {
 		store_err = func() error {
