@@ -1,0 +1,21 @@
+name: openvectorwiki
+
+services:
+  wiki:
+    image: ghcr.io/escon1004/openvectorwiki:latest
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - wiki-data:/data
+
+  qdrant:
+    image: qdrant/qdrant:v1.19.2
+    restart: unless-stopped
+    volumes:
+      - qdrant-data:/qdrant/storage
+
+volumes:
+  wiki-data:
+    name: openvectorwiki-data
+  qdrant-data:

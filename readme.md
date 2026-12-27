@@ -59,6 +59,19 @@ docker run -d --name openvectorwiki --restart unless-stopped \
 
 The `/data` volume stores the database, `data/set.json`, uploaded files, and other runtime data. Keep it when replacing the container with a newer image. The image runs as UID/GID `10001`; named Docker volumes are ready to use, while a bind-mounted directory must be writable by that ID. Container upgrades should use a new image rather than enabling the in-place binary updater.
 
+#### With Qdrant
+
+[docker-compose.yml](./docker-compose.yml) runs the wiki together with Qdrant for hybrid search.
+
+```sh
+curl -O https://raw.githubusercontent.com/escon1004/openVectorWiki/beta/docker-compose.yml
+docker compose up -d
+```
+
+Open `http://localhost:3000` and register first; the first account becomes the owner. Then enable Qdrant search at `/setting/external`, set the Qdrant URL to `http://qdrant:6333`, and enter the URL, model and API key of your embedding API. Qdrant is reachable only from the wiki and is not exposed to the host.
+
+To update, run `docker compose pull` and then `docker compose up -d`. `docker compose down -v` deletes all wiki data.
+
 ### Alpine Linux
 
 The prebuilt Linux binaries require glibc-compatible runtime libraries. Alpine Linux uses musl libc, so additional compatibility packages are required.

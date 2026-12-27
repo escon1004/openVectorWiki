@@ -61,6 +61,19 @@ docker run -d --name openvectorwiki --restart unless-stopped \
 
 `/data` 볼륨에 DB, `data/set.json`, 업로드 파일 등 실행 중 생성되는 데이터가 저장됩니다. 새 이미지로 컨테이너를 교체할 때도 이 볼륨을 유지하세요. 이미지는 UID/GID `10001`로 실행됩니다. Docker named volume은 바로 사용할 수 있지만, 호스트 디렉터리를 bind mount할 때는 해당 UID가 쓸 수 있어야 합니다. 컨테이너에서는 자체 바이너리 업데이트 대신 새 이미지를 받아 교체하세요.
 
+#### Qdrant와 함께 실행
+
+[docker-compose.yml](./docker-compose.yml)로 위키와 하이브리드 검색용 Qdrant를 함께 실행할 수 있습니다.
+
+```sh
+curl -O https://raw.githubusercontent.com/escon1004/openVectorWiki/beta/docker-compose.yml
+docker compose up -d
+```
+
+`http://localhost:3000`을 열어 먼저 가입하세요. 첫 가입자가 소유자가 됩니다. 그다음 `/setting/external`에서 Qdrant 검색을 켜고 Qdrant 주소에 `http://qdrant:6333`을, 임베딩 API의 주소와 모델, 키를 입력하세요. Qdrant는 위키에서만 접속할 수 있고 호스트에는 포트를 열지 않습니다.
+
+업데이트하려면 `docker compose pull`을 실행한 뒤 `docker compose up -d`를 실행하세요. `docker compose down -v`는 위키 데이터를 모두 지웁니다.
+
 ### Alpine Linux
 
 정제된 Linux 바이너리는 glibc 호환 런타임 라이브러리가 필요합니다. Alpine Linux는 musl libc를 사용하므로 추가 호환 패키지가 필요합니다.
