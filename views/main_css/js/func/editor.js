@@ -2,7 +2,7 @@
 "use strict";
 
 const opennamu_monaco_worker_base = 'https://cdn.jsdelivr.net/npm/monaco-editor@0.56.0/esm/vs';
-const opennamu_monaco_codicon_font = 'https://cdn.jsdelivr.net/npm/monaco-editor@0.56.0/esm/vs/base/browser/ui/codicons/codicon/codicon.ttf';
+const opennamu_monaco_base = 'https://cdn.jsdelivr.net/npm/monaco-editor@0.56.0/min/vs';
 
 if(document.getElementById('opennamu_monaco_editor') !== null) {
     window.MonacoEnvironment = window.MonacoEnvironment || {};
@@ -38,14 +38,20 @@ if(document.getElementById('opennamu_monaco_editor') !== null) {
         return worker;
     };
 
-    window.opennamu_monaco_ready = import('https://cdn.jsdelivr.net/npm/monaco-editor@0.56.0/+esm').then(function(monaco) {
-        document.querySelectorAll('style').forEach(function(style) {
-            style.textContent = style.textContent.split('url(./codicon.ttf)').join('url(' + opennamu_monaco_codicon_font + ')');
-        });
-        window.monaco = monaco;
-        return monaco;
+    window.opennamu_monaco_ready = new Promise(function(resolve, reject) {
+        const script = document.createElement('script');
+        script.src = opennamu_monaco_base + '/loader.js';
+        script.onload = function() {
+            window.define.amd = undefined;
+            window.require.config({ paths: { vs: opennamu_monaco_base } });
+            window.require(['vs/editor/editor.main'], function() {
+                resolve(window.monaco);
+            }, reject);
+        };
+        script.onerror = reject;
+        document.head.append(script);
     }).catch(function(error) {
-        console.error('Monaco ESM load failed:', error);
+        console.error('Monaco load failed:', error);
         throw error;
     });
 }

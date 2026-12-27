@@ -25,6 +25,7 @@ type Oauth_provider struct {
 	use_grant_type     bool
 	token_state        bool
 	token_redirect_uri bool
+	can_register       bool
 }
 
 var oauth_provider_list = []Oauth_provider{
@@ -71,6 +72,16 @@ var oauth_provider_list = []Oauth_provider{
 		scope:          "",
 		use_grant_type: true,
 		token_state:    true,
+	},
+	{
+		id:                 "google",
+		authorize_url:      "https://accounts.google.com/o/oauth2/v2/auth",
+		token_url:          "https://oauth2.googleapis.com/token",
+		user_url:           "https://openidconnect.googleapis.com/v1/userinfo",
+		scope:              "openid",
+		use_grant_type:     true,
+		token_redirect_uri: true,
+		can_register:       true,
 	},
 }
 
@@ -196,6 +207,9 @@ func Api_oauth_start(config tool.Config, provider string, mode string) (Api_oaut
 	}
 	if provider_def.id == "github" {
 		query.Set("allow_signup", "true")
+	}
+	if provider_def.id == "google" {
+		query.Set("prompt", "select_account")
 	}
 
 	return Api_oauth_start_result{
@@ -375,6 +389,18 @@ func Oauth_user_parse(provider_id string, body []byte) (string, string, error) {
 			login = id
 		}
 		return id, login, nil
+	case "google":
+		data := struct {
+			Sub string `json:"sub"`
+		}{}
+		if err := stdjson.Unmarshal(body, &data); err != nil {
+			return "", "", err
+		}
+		id := strings.TrimSpace(data.Sub)
+		if id == "" || len(id) > 255 {
+			return "", "", errors.New("google user response is incomplete")
+		}
+		return id, id, nil
 	default:
 		return "", "", errors.New("unknown oauth provider")
 	}
@@ -482,6 +508,15 @@ func Api_oauth_callback(config tool.Config, provider string, code string, state 
 	}
 
 	local_id, exists := tool.Get_user_set_id(db, id_set_name, oauth_id)
+	if !exists && provider_def.can_register {
+		if error_name := User_register_access(db, config); error_name != "" {
+			return return_data, tool.Api_error_general(error_name)
+		}
+		if err := Oauth_register_session_set(config, Oauth_identity{Provider: provider_def.id, Id: oauth_id, Login: oauth_login}); err != nil {
+			return return_data, tool.Api_error_general("session save error")
+		}
+		return Api_oauth_callback_result{Response: tool.Api_status_ok, Next: "register"}, nil
+	}
 	if !exists || local_id == "" || !tool.Get_user_set_exists(db, local_id, "pw") {
 		return return_data, tool.Api_error_general("oauth not linked")
 	}
@@ -525,6 +560,9 @@ func Api_oauth_unlink(config tool.Config, provider string) *tool.Api_error {
 
 	if tool.IP_or_user(config.IP) || !tool.Get_user_set_exists(db, config.IP, "pw") {
 		return tool.Api_error_require_auth("")
+	}
+	if Oauth_only_account(db, config.IP) {
+		return tool.Api_error_general("oauth only account")
 	}
 
 	if err := tool.DB_transaction(db, func(tx *sql.Tx) error {

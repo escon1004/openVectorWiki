@@ -20,6 +20,13 @@ func Register_login_routes(r *gin.Engine) {
 		r.GET("/login/"+provider+"/callback", func(c *gin.Context) {
 			Write_data(c, http.StatusOK, "text/html; charset=utf-8", []byte(route.View_login_oauth_callback(Make_route_config(c), provider, c.Query("code"), c.Query("state"), c.Query("error"))))
 		})
+		r.GET("/login/"+provider+"/register", func(c *gin.Context) {
+			Write_data(c, http.StatusOK, "text/html; charset=utf-8", []byte(route.View_login_oauth_register(Make_route_config(c), provider, nil)))
+		})
+		r.POST("/login/"+provider+"/register", func(c *gin.Context) {
+			_ = c.Request.ParseForm()
+			Write_data(c, http.StatusOK, "text/html; charset=utf-8", []byte(route.View_login_oauth_register(Make_route_config(c), provider, c.Request.PostForm)))
+		})
 		r.POST("/login/"+provider+"/unlink", func(c *gin.Context) {
 			Write_data(c, http.StatusOK, "text/html; charset=utf-8", []byte(route.View_login_oauth_unlink(Make_route_config(c), provider)))
 		})

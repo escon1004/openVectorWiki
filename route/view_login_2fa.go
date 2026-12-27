@@ -28,9 +28,10 @@ func View_login_2fa(config tool.Config, values url.Values) string {
 		if encode == "" {
 			encode = tool.Get_user_encode(db, login_id)
 		}
-		if stored == "" || stored != tool.Password_encode(db, values.Get("pw"), encode) {
+		if !tool.Password_verify(db, values.Get("pw"), stored, encode) {
 			return tool.Get_error_page(db, config, "password error")
 		}
+		User_password_upgrade(db, login_id, "2fa_pw", values.Get("pw"), stored)
 		config.Session.Delete("login_id")
 		config.Session.Delete("b_id")
 		config.Session.Delete("login_2fa_key")

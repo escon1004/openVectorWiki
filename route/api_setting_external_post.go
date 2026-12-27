@@ -3,6 +3,7 @@ package route
 import (
 	"database/sql"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"opennamu/route/tool"
@@ -43,10 +44,38 @@ func Api_setting_external_post(config tool.Config, form map[string]string) *tool
 	if form["ai_provider"] != "openai" && form["ai_provider"] != "google" {
 		form["ai_provider"] = "ollama"
 	}
-	for _, name := range []string{"openai_api_key", "google_api_key"} {
+	for _, name := range []string{"openai_api_key", "google_api_key", "qdrant_api_key", "embedding_api_key"} {
 		if strings.TrimSpace(form[name]) == "" {
 			form[name] = tool.Get_setting_value(db, name, "", "")
 		}
+	}
+	for _, name := range []string{"qdrant_url", "embedding_url"} {
+		form[name] = strings.TrimSpace(form[name])
+		if form[name] == "" {
+			continue
+		}
+		service_url, parse_err := url.Parse(form[name])
+		if parse_err != nil || (service_url.Scheme != "http" && service_url.Scheme != "https") || service_url.Host == "" {
+			return tool.Api_error_general("invalid data")
+		}
+	}
+	form["embedding_model"] = strings.TrimSpace(form["embedding_model"])
+	form["qdrant_collection"] = strings.TrimSpace(form["qdrant_collection"])
+	if form["qdrant_collection"] == "" {
+		form["qdrant_collection"] = tool.Qdrant_default_collection
+	}
+	if !tool.Qdrant_collection_valid(form["qdrant_collection"]) {
+		return tool.Api_error_general("invalid data")
+	}
+	if form["qdrant_enable"] != "" && (form["qdrant_url"] == "" || form["embedding_url"] == "" || form["embedding_model"] == "") {
+		return tool.Api_error_general("invalid data")
+	}
+	for name, default_value := range map[string]int{"mcp_rpm": tool.Mcp_default_rpm, "mcp_write_rpm": tool.Mcp_default_write_rpm} {
+		limit, valid := tool.Mcp_rpm_parse(form[name], default_value)
+		if !valid {
+			return tool.Api_error_general("invalid data")
+		}
+		form[name] = strconv.Itoa(limit)
 	}
 	for _, provider := range Oauth_provider_ids() {
 		prefix := "oauth_" + provider + "_"
@@ -70,5 +99,6 @@ func Api_setting_external_post(config tool.Config, form map[string]string) *tool
 	}); err != nil {
 		panic(err)
 	}
+	tool.Qdrant_wake()
 	return nil
 }

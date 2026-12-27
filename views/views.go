@@ -5,12 +5,13 @@ import (
 	"io/fs"
 )
 
-//go:embed main_css ringo
+//go:embed main_css ringo gamewiki
 var files embed.FS
 
 var BuiltinSkinList = []string{
 	"main_css",
 	"ringo",
+	"gamewiki",
 }
 
 func Read(name string) ([]byte, error) {

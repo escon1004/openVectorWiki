@@ -50,6 +50,8 @@ func View_login_oauth_callback(config tool.Config, provider string, code string,
 		return tool.Get_redirect("/login/2fa/email")
 	case "2fa":
 		return tool.Get_redirect("/login/2fa")
+	case "register":
+		return tool.Get_redirect("/login/" + provider + "/register")
 	case "change":
 		return tool.Get_redirect("/change")
 	}

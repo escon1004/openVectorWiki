@@ -39,6 +39,9 @@ func Api_register_post(config tool.Config, id string, password string, password_
 	}
 	if approval_required {
 		config.Session.Set("submit_id", id)
+		config.Session.Delete("submit_oauth_provider")
+		config.Session.Delete("submit_oauth_id")
+		config.Session.Delete("submit_oauth_login")
 		config.Session.Set("submit_pw", password)
 		config.Session.Set("submit_invite", invite_hash)
 		config.Session.Delete("submit_email")

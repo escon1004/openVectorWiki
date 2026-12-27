@@ -453,14 +453,15 @@ func Run_emergency_tool(arguments []string) int {
 	case "7":
 		user_name := Emergency_input(reader, "User name : ")
 		user_password := Emergency_input(reader, "User password : ")
-		password_encode := tool.Get_user_encode(db, user_name)
-		password := tool.Password_encode(db, user_password, password_encode)
-		err = Emergency_exec(
-			db,
-			"update user_set set data = ? where id = ? and name = 'pw'",
-			password,
-			user_name,
-		)
+		if !tool.Get_user_set_exists(db, user_name, "pw") {
+			err = fmt.Errorf("user not found: %s", user_name)
+		} else {
+			password := tool.Password_encode(db, user_password, tool.Password_encode_default)
+			err = tool.DB_transaction(db, func(tx *sql.Tx) error {
+				User_password_save(tx, user_name, password)
+				return nil
+			})
+		}
 	case "8":
 		version := Emergency_input(reader, "Insert version (0000000) : ")
 		if version == "" {

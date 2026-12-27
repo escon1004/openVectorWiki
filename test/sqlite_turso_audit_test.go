@@ -560,7 +560,7 @@ func Audit_locks_and_transactions_backend(t *testing.T, backend string) {
 	Audit_seed_auth(db, t)
 	Audit_seed_docs(db, t, 10)
 
-	rtx, err := db.Begin()
+	rtx, err := db.BeginTx(context.Background(), &sql.TxOptions{ReadOnly: backend == "sqlite"})
 	if err != nil {
 		t.Fatalf("E1 %s begin: %v", backend, err)
 	}

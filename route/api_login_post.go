@@ -26,6 +26,8 @@ func Api_login_post(config tool.Config, id string, password string, captcha stri
 		return return_data, tool.Api_error_general("ban")
 	}
 
+	User_password_upgrade(db, id, "pw", password, User_value(db, id, "pw"))
+
 	twofa := User_value(db, id, "2fa")
 	if twofa != "" || User_value(db, id, "2fa_pw") != "" {
 		config.Session.Delete("login_2fa_key")

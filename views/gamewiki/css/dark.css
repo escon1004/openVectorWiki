@@ -1,0 +1,24 @@
+:root {
+    color-scheme: dark;
+    --gw_bg: #111513;
+    --gw_ink: #e8ecea;
+    --gw_sub: #9aa5a0;
+    --gw_line: #2b322f;
+    --gw_soft: #1b211e;
+    --gw_accent: #5cc79d;
+    --gw_accent_deep: #83d9b7;
+    --gw_solid: #2a332f;
+    --gw_on_solid: #f2f5f4;
+    --gw_red: #ee8a80;
+}
+
+.opennamu_main a { color: var(--gw_accent); }
+.opennamu_main a:hover { color: var(--gw_accent_deep); }
+.opennamu_main code, .opennamu_main pre { background: var(--gw_soft); }
+.gw_filter a { color: var(--gw_sub); }
+.gw_row .gw_doc a, .gw_row .gw_user a { color: var(--gw_ink); }
+.opennamu_main blockquote { border-left: 3px solid var(--gw_accent); background: none; }
+.opennamu_main .opennamu_TOC { background: var(--gw_soft); }
+@media (max-width: 900px) {
+    .opennamu_main .opennamu_TOC { background: none; }
+}

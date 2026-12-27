@@ -108,7 +108,36 @@ func Search_sql_title_list(db *sql.DB, query string, pattern string, offset int,
 	return title_list
 }
 
+func Search_qdrant_hit_list(config tool.Config, db *sql.DB, keyword string) ([]tool.Qdrant_hit, bool) {
+	hit_list, ok := tool.Qdrant_search(db, keyword)
+	if !ok {
+		return nil, false
+	}
+
+	auth_info := tool.Get_auth_info(db, config.IP)
+	allowed_list := []tool.Qdrant_hit{}
+	for _, hit := range hit_list {
+		if tool.Check_acl_with_auth(db, hit.Title, "", "render", config.IP, auth_info) {
+			allowed_list = append(allowed_list, hit)
+		}
+	}
+	return allowed_list, true
+}
+
 func Search_allowed_title_list(config tool.Config, db *sql.DB, keyword string, search_type string, offset int, want int) ([]string, bool) {
+	if search_type == "data" {
+		if hit_list, ok := Search_qdrant_hit_list(config, db, keyword); ok {
+			title_list := []string{}
+			for index := offset; index < len(hit_list) && len(title_list) < want; index++ {
+				title_list = append(title_list, hit_list[index].Title)
+			}
+			if len(title_list) >= want {
+				return title_list[:want-1], true
+			}
+			return title_list, false
+		}
+	}
+
 	name := keyword
 	query := "select title from data where data collate nocase like ? escape '!' order by title limit ?, ?"
 	if search_type == "title" {

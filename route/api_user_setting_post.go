@@ -41,7 +41,7 @@ func Api_user_setting_post(config tool.Config, values url.Values) *tool.Api_erro
 				return tool.Api_error_general("password empty")
 			}
 			if twofa_password != "" {
-				twofa_encode = tool.Get_user_encode(db, config.IP)
+				twofa_encode = tool.Password_encode_default
 				twofa_password_hash = tool.Password_encode(db, twofa_password, twofa_encode)
 			}
 		case "email":
@@ -54,7 +54,7 @@ func Api_user_setting_post(config tool.Config, values url.Values) *tool.Api_erro
 	} else if values.Has("2fa_pw") {
 		twofa_password = values.Get("2fa_pw")
 		if twofa_password != "" {
-			twofa_encode = tool.Get_user_encode(db, config.IP)
+			twofa_encode = tool.Password_encode_default
 			twofa_password_hash = tool.Password_encode(db, twofa_password, twofa_encode)
 		}
 	}

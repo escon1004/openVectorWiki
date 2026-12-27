@@ -474,6 +474,7 @@ func Search_index_sync(db *sql.DB, doc_name string) {
 	if db == nil || doc_name == "" {
 		return
 	}
+	Qdrant_enqueue(doc_name)
 	search_index_update_lock.Lock()
 	var data string
 	err := db.QueryRow(DB_change("select coalesce(data, '') from data where title = ?"), doc_name).Scan(&data)

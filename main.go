@@ -129,6 +129,7 @@ func main() {
 		tool.Set_db_version(db_version)
 	}
 	tool.Search_bbs_index_start()
+	tool.Qdrant_start()
 	tool.Start_auto_backup_and_maintenance()
 	tool.Start_ext_host_check()
 	tool.Start_alarm_document_worker()

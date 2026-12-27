@@ -74,7 +74,7 @@ func Get_template_set(skin_name string) map[string]string {
 }
 
 func Get_use_skin_name_session(db *sql.DB, ip string, session sessions.Session) string {
-	skin_list := Get_skin_list("ringo", true)
+	skin_list := Get_skin_list("gamewiki", true)
 	skin := skin_list[0]
 
 	user_skin_name := ""
@@ -317,7 +317,7 @@ func Get_redirect_target(data string) (string, bool) {
 }
 
 func Cache_v() string {
-	return ".cache_v296"
+	return ".cache_v297"
 }
 
 func Get_wiki_css(data []any, cookies string) []any {
@@ -525,6 +525,8 @@ func Get_error_page(db *sql.DB, config Config, error_name string) string {
 		data = Get_language(db, "oauth_already_linked", true)
 	case "oauth link conflict":
 		data = Get_language(db, "oauth_link_conflict", true)
+	case "oauth only account":
+		data = Get_language(db, "oauth_only_account", true)
 	case "oauth not linked":
 		data = Get_language(db, "oauth_not_linked", true)
 	case "session save error":

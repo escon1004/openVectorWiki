@@ -13,6 +13,8 @@ import (
 )
 
 const Bot_identity_context_key = "opennamu_bot_user"
+const Bot_read_only_context_key = "opennamu_bot_read_only"
+const Mcp_path = "/api/mcp"
 
 const bot_key_user_set_name = "bot_key"
 const bot_key_prefix_size = 8
@@ -362,7 +364,7 @@ func Bot_key_middleware() gin.HandlerFunc {
 			return
 		}
 
-		if read_only && c.Request.Method != http.MethodGet && c.Request.Method != http.MethodHead {
+		if read_only && c.Request.URL.Path != Mcp_path && c.Request.Method != http.MethodGet && c.Request.Method != http.MethodHead {
 			c.AbortWithStatusJSON(http.StatusForbidden, map[string]any{
 				"response": "require auth",
 				"data":     "bot key read only",
@@ -371,6 +373,7 @@ func Bot_key_middleware() gin.HandlerFunc {
 		}
 
 		c.Set(Bot_identity_context_key, user_id)
+		c.Set(Bot_read_only_context_key, read_only)
 		c.Next()
 	}
 }

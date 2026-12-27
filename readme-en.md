@@ -8,6 +8,28 @@
 
 openNAMU is a Go-based wiki engine.
 
+## Changes in this fork
+
+This fork adds features for a game wiki on top of the [openNAMU](https://github.com/openNAMU/openNAMU) `beta` branch (v4.24.1.2). The release binaries and Docker Hub image below are those of the original openNAMU and do not include these changes. Build this fork from source.
+
+### Added
+
+Google sign-in, semantic search and MCP are off by default. Configure them at `/setting/external`.
+
+- **Google sign-in and registration:** Visitors register by choosing a nickname after Google authentication. Email addresses are not collected. The callback URL to register with Google is `https://<wiki address>/login/google/callback`.
+- **Semantic search:** Full-text searches combine keywords (BM25) and meaning (vectors) in Qdrant. Documents are split into chunks, not summarized. Requires Qdrant 1.17 or later and an OpenAI-compatible embedding API. Title search works as in the original.
+- **MCP server:** AI tools can search, read, create and edit documents at `/api/mcp` with a bot key. The default limit is 60 requests per minute per user, of which 10 may create or edit. Creating and editing require the `api_edit` permission.
+- **New default skin `gamewiki`:** Supports desktop and mobile, in light and dark modes. The original `ringo` skin can be selected in the main settings.
+
+When semantic search is on, the contents of all documents, including those with restricted access, and visitors' search terms are sent to the embedding server. Search results are filtered by read permission.
+
+### Fixed
+
+- **Passwords:** New passwords are stored with bcrypt. Existing accounts are converted at their next login, after which they can no longer log in on the original openNAMU.
+- **SQLite:** Fixed `database is locked` errors under concurrent requests.
+- **Editor:** Fixed the Monaco editor failing to load its language files.
+- **Registration approval:** Names are checked again on approval so that an existing account cannot be overwritten.
+
 ## Getting Started
 
 Download the binary for your operating system and architecture from the [Releases page](https://github.com/openNAMU/openNAMU/releases).

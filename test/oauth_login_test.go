@@ -151,6 +151,19 @@ func Oauth_test_providers() []oauth_test_provider {
 			token_state:    true,
 			user_body:      `{"resultcode":"00","response":{"id":"naver-id-1","nickname":"nuser"}}`,
 		},
+		{
+			id:                 "google",
+			authorize_host:     "accounts.google.com",
+			authorize_path:     "/o/oauth2/v2/auth",
+			token_host:         "oauth2.googleapis.com",
+			token_path:         "/token",
+			user_host:          "openidconnect.googleapis.com",
+			user_path:          "/v1/userinfo",
+			scope:              "openid",
+			grant_type:         true,
+			token_redirect_uri: true,
+			user_body:          `{"sub":"google-sub-1"}`,
+		},
 	}
 }
 
@@ -166,6 +179,8 @@ func Oauth_test_expected_identity(provider string) (string, string) {
 		return "456789012", "kuser"
 	case "naver":
 		return "naver-id-1", "nuser"
+	case "google":
+		return "google-sub-1", "google-sub-1"
 	}
 	return "", ""
 }

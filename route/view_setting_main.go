@@ -143,7 +143,6 @@ func Setting_main_fields() []setting_field {
 		{name: "key", default_value: tool.Get_random_key(128)},
 		{name: "update", default_value: "stable"},
 		{name: "auto_update", default_value: ""},
-		{name: "encode", default_value: "sha3"},
 		{name: "host", default_value: "0.0.0.0"},
 		{name: "slow_edit", default_value: ""},
 		{name: "requires_approval", default_value: ""},
@@ -197,18 +196,9 @@ func View_setting_main_data(db *sql.DB, config tool.Config, values map[string]st
 		return tool.Get_language(db, name, true)
 	}
 
-	encode_values := []string{}
-	init_values := tool.Get_init_set_list("encode")
-	if encode_set, ok := init_values["encode"]; ok {
-		if values, ok := encode_set["list"].([]string); ok {
-			encode_values = append(encode_values, values...)
-		}
-	}
-	encode_values = append(encode_values, "sha256")
-
 	skin_value := values["skin"]
 	if skin_value == "" {
-		skin_value = "ringo"
+		skin_value = "gamewiki"
 	}
 	skin_values := tool.Get_skin_list(skin_value, true)
 	if !tool.Arr_in_str(skin_values, skin_value) {
@@ -310,8 +300,6 @@ func View_setting_main_data(db *sql.DB, config tool.Config, values map[string]st
 	data.WriteString(`<select id="application_expiration_action" name="application_expiration_action">` + Setting_options(values["application_expiration_action"], []string{"", "approve", "decline"}, map[string]string{"": lang("off"), "approve": lang("approve"), "decline": lang("decline")}) + `</select>` + Main_hr())
 	data.WriteString(`<label for="password_min_length">` + lang("password_min_length") + `</label> (` + lang("off") + ` : ` + lang("empty") + `)` + Main_hr())
 	data.WriteString(Setting_input("password_min_length", values["password_min_length"], "text") + Main_hr())
-	data.WriteString(`<label for="encode">` + lang("encryption_method") + `</label>` + Main_hr())
-	data.WriteString(`<select id="encode" name="encode">` + Setting_options(values["encode"], encode_values, nil) + `</select>` + Main_hr())
 
 	data.WriteString(`<h3>` + lang("ua") + `</h3>`)
 	data.WriteString(`<label><input type="checkbox" name="ua_get" ` + Setting_checked(values["ua_get"]) + `> ` + lang("ua_get_off") + `</label>` + Main_hr())

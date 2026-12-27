@@ -7,17 +7,20 @@ import (
 	"opennamu/route/tool"
 )
 
-func Api_register_submit_post(config tool.Config, id string, pw string, email string, question string, answer string, invite_hash string) *tool.Api_error {
+func Api_register_submit_post(config tool.Config, id string, pw string, email string, question string, answer string, invite_hash string, identity Oauth_identity) *tool.Api_error {
 	db := tool.DB_connect()
 	defer tool.DB_close(db)
 
 	if id == "" || pw == "" || question == "" {
 		return tool.Api_error_general("")
 	}
+	if !tool.Get_user_name_check(db, id) {
+		return tool.Api_error_general("user name error")
+	}
 	if tool.Invite_required(db) && !tool.Invite_valid(db, invite_hash) {
 		return tool.Api_error_general("invite error")
 	}
-	encode := tool.Get_main_encode(db)
+	encode := tool.Password_encode_default
 	application, err := stdjson.Marshal(map[string]string{
 		"id":       id,
 		"pw_hash":  tool.Password_encode(db, pw, encode),
@@ -27,6 +30,10 @@ func Api_register_submit_post(config tool.Config, id string, pw string, email st
 		"answer":   answer,
 		"date":     tool.Get_time(),
 		"invite":   invite_hash,
+
+		"oauth_provider": identity.Provider,
+		"oauth_id":       identity.Id,
+		"oauth_login":    identity.Login,
 	})
 	if err != nil {
 		return tool.Api_error_general("")

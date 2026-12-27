@@ -1,0 +1,119 @@
+package test
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+	"time"
+
+	"opennamu/route"
+	"opennamu/route/tool"
+)
+
+func Mcp_test_call(t *testing.T, config tool.Config, read_only bool, name string, arguments map[string]any) (string, bool) {
+	t.Helper()
+	body, err := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": map[string]any{"name": name, "arguments": arguments}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	response := route.Api_mcp(config, body, read_only)
+	if response == nil || response.Error != nil {
+		t.Fatalf("%s response = %+v", name, response)
+	}
+	result := response.Result.(map[string]any)
+	content := result["content"].([]any)[0].(map[string]any)
+	return content["text"].(string), result["isError"].(bool)
+}
+
+func Test_mcp_document_tools(t *testing.T) {
+	db := Setup_raw_test_db(t)
+	defer tool.DB_close(db)
+	if _, err := db.Exec("insert into other (name, data, coverage) values ('mcp_write_rpm', '6', '')"); err != nil {
+		t.Fatal(err)
+	}
+	owner := Identifier_config("admin_ip")
+	user := Identifier_config("regular_ip")
+
+	if text, failed := Mcp_test_call(t, owner, false, "create_document", map[string]any{"title": "새 문서", "content": "첫 줄\n둘째 줄", "summary": "작성"}); failed {
+		t.Fatalf("create = %s", text)
+	}
+	if text, failed := Mcp_test_call(t, owner, false, "create_document", map[string]any{"title": "새 문서", "content": "덮어쓰기"}); !failed || !strings.Contains(text, "already exists") {
+		t.Fatalf("duplicate create = %s", text)
+	}
+	text, failed := Mcp_test_call(t, owner, false, "read_document", map[string]any{"title": "새 문서"})
+	if failed || !strings.Contains(text, `"revision":"1"`) || !strings.Contains(text, "둘째 줄") {
+		t.Fatalf("read = %s", text)
+	}
+	edits := []any{map[string]any{"old_text": "둘째", "new_text": "바뀐"}}
+	if text, failed := Mcp_test_call(t, owner, false, "edit_document", map[string]any{"title": "새 문서", "base_revision": "1", "edits": edits}); failed || !strings.Contains(text, `"revision":"2"`) {
+		t.Fatalf("edit = %s", text)
+	}
+	if text, failed := Mcp_test_call(t, owner, false, "edit_document", map[string]any{"title": "새 문서", "base_revision": "1", "content": "충돌"}); !failed || !strings.Contains(text, "edit conflict") {
+		t.Fatalf("conflict = %s", text)
+	}
+	if text, failed := Mcp_test_call(t, owner, false, "edit_document", map[string]any{"title": "새 문서", "base_revision": "2", "edits": []any{map[string]any{"old_text": "줄", "new_text": "행"}}}); !failed || !strings.Contains(text, "2 times") {
+		t.Fatalf("ambiguous edit = %s", text)
+	}
+	if text, failed := Mcp_test_call(t, owner, false, "edit_document", map[string]any{"title": "새 문서", "base_revision": "2", "content": "  "}); !failed || !strings.Contains(text, "emptied") {
+		t.Fatalf("empty edit = %s", text)
+	}
+	if text, failed := Mcp_test_call(t, owner, false, "edit_document", map[string]any{"title": "새 문서", "base_revision": "2", "content": "제한"}); !failed || !strings.Contains(text, "rate limit") {
+		t.Fatalf("write limit = %s", text)
+	}
+	history, failed := Mcp_test_call(t, owner, false, "document_history", map[string]any{"title": "새 문서"})
+	if failed || strings.Count(history, `"revision"`) != 2 {
+		t.Fatalf("history = %s", history)
+	}
+
+	if _, failed := Mcp_test_call(t, user, false, "read_document", map[string]any{"title": "RestrictedDoc"}); !failed {
+		t.Fatal("restricted document is readable")
+	}
+	if text, failed := Mcp_test_call(t, user, false, "create_document", map[string]any{"title": "거부", "content": "내용"}); !failed || !strings.Contains(text, "api_edit") {
+		t.Fatalf("create without permission = %s", text)
+	}
+	if text, failed := Mcp_test_call(t, owner, true, "create_document", map[string]any{"title": "거부", "content": "내용"}); !failed || !strings.Contains(text, "read only") {
+		t.Fatalf("read only create = %s", text)
+	}
+	if text, failed := Mcp_test_call(t, user, false, "search_documents", map[string]any{"query": "document"}); failed || strings.Contains(text, "RestrictedDoc") {
+		t.Fatalf("search = %s", text)
+	}
+}
+
+func Test_mcp_protocol(t *testing.T) {
+	config := Identifier_config("1.2.3.4")
+	if response := route.Api_mcp(config, []byte(`{"jsonrpc":"2.0","method":"notifications/initialized"}`), false); response != nil {
+		t.Fatalf("notification response = %+v", response)
+	}
+	for body, code := range map[string]int{
+		`{`:  -32700,
+		`[]`: -32600,
+		`{"jsonrpc":"2.0","id":1,"method":"none"}`:                                    -32601,
+		`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"unknown"}}`: -32602,
+	} {
+		response := route.Api_mcp(config, []byte(body), false)
+		if response == nil || response.Error == nil || response.Error.Code != code {
+			t.Errorf("%s response = %+v, want %d", body, response, code)
+		}
+	}
+	if len(route.Mcp_tool_list(true)) != 4 || len(route.Mcp_tool_list(false)) != 6 {
+		t.Fatal("unexpected tool list")
+	}
+}
+
+func Test_mcp_rate_limit(t *testing.T) {
+	now := time.Now()
+	for index := 0; index < 3; index++ {
+		if allowed, _ := tool.Mcp_rate_take("rate-test", 3, now.Add(time.Duration(index)*time.Second)); !allowed {
+			t.Fatalf("request %d was rejected", index)
+		}
+	}
+	if allowed, retry_after := tool.Mcp_rate_take("rate-test", 3, now.Add(10*time.Second)); allowed || retry_after != 50 {
+		t.Fatalf("limit = %v, %d", allowed, retry_after)
+	}
+	if allowed, _ := tool.Mcp_rate_take("rate-other", 3, now); !allowed {
+		t.Fatal("another user was limited")
+	}
+	if allowed, _ := tool.Mcp_rate_take("rate-test", 3, now.Add(60*time.Second)); !allowed {
+		t.Fatal("the window did not reopen")
+	}
+}

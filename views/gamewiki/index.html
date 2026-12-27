@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="{{'language_tag'|load_lang}}">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <script src="/views/gamewiki/js/theme.js.cache_v1"></script>
+        {% if sub_title != 0 %}
+            <title>{{title}} {{sub_title}} - {{wiki_name}}</title>
+            <meta name="title" content="{{title}}{{sub_title}} - {{wiki_name}}">
+        {% else %}
+            <title>{{title}} - {{wiki_name}}</title>
+            <meta name="title" content="{{title}} - {{wiki_name}}">
+        {% endif %}
+        <meta name="keywords" content="{{title}}">
+        <meta name="description" content="{{description_doc}}">
+        <link rel="canonical" href="{{user_path}}">
+        <link rel="shortcut icon" href="/views/main_css/file/favicon.ico.cache_v1">
+        {{main_head|safe}}
+        <link rel="stylesheet" href="/views/gamewiki/css/main.css.cache_v1">
+        {% if main_head_dark != '' %}
+            {{main_head_dark|safe}}
+            <link rel="stylesheet" href="/views/gamewiki/css/dark.css.cache_v1">
+        {% endif %}
+        <script defer src="/views/gamewiki/js/main.js.cache_v1"></script>
+        {{global_head|safe}}
+        {{user_head|safe}}
+    </head>
+    <body data-compare="{{'compare'|load_lang}}" data-history="{{'history'|load_lang}}" data-discussion="{{'discussion'|load_lang}}" data-edit="{{'edit'|load_lang}}" data-new="{{'new_doc'|load_lang}}" data-other="{{'other'|load_lang}}">
+        <header id="main">
+            <div class="gw_bar">
+                <a id="logo" href="/">{{wiki_logo|safe}}</a>
+                <form id="search_form" method="post" action="/goto" role="search">
+                    <input name="search" type="search" placeholder="{{'search'|load_lang}}" aria-label="{{'search'|load_lang}}" autocomplete="off">
+                    <button type="submit" aria-label="{{'search'|load_lang}}">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+                    </button>
+                </form>
+                <nav class="gw_nav">
+                    <a class="gw_nav_link gw_recent" href="/recent_changes" aria-label="{{'recent_change'|load_lang}}">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.3l3.4 2"/></svg>
+                        <span>{{'recent_change'|load_lang}}</span>
+                    </a>
+                    <a class="gw_nav_link gw_pc" href="/bbs/in/-1">{{'discussion'|load_lang}}</a>
+                    <details class="gw_menu">
+                        <summary aria-label="{{'tool'|load_lang}}">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>
+                            <span>{{'tool'|load_lang}}</span>
+                        </summary>
+                        <div>
+                            <a class="gw_mobile" href="/bbs/in/-1">{{'thread_bbs'|load_lang}}</a>
+                            <a href="/bbs/main">{{'bbs_main'|load_lang}}</a>
+                            <a href="/vote">{{'vote_list'|load_lang}}</a>
+                            <a href="/random">{{'random'|load_lang}}</a>
+                            <a href="/upload">{{'upload'|load_lang}}</a>
+                            <a href="/other">{{'other_tool'|load_lang}}</a>
+                            {% if user_auth != '0' %}
+                                <a href="/manager">{{'admin_tool'|load_lang}}</a>
+                            {% endif %}
+                            <a href="/change/skin_set">{{'skin_setting'|load_lang}}</a>
+                            {% for added_top_menu in add_menu %}
+                                <a href="{{added_top_menu[1]}}">{{added_top_menu[0]}}</a>
+                            {% endfor %}
+                        </div>
+                    </details>
+                    {% if user_login != 1 %}
+                        <span class="gw_split gw_pc"></span>
+                        <a class="gw_nav_link gw_pc" href="/login">{{'login'|load_lang}}</a>
+                        <a class="gw_join gw_pc" href="/register">{{'register'|load_lang}}</a>
+                    {% endif %}
+                    <details class="gw_menu gw_user{% if user_login != 1 %} gw_mobile{% endif %}">
+                        <summary aria-label="{{user_name}}">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-9 14.2-9 15 0"/></svg>
+                            <span>{{user_name}}</span>
+                            {% if user_login == 1 and user_alarm_count != '0' %}<b class="gw_alarm">{{user_alarm_count}}</b>{% endif %}
+                        </summary>
+                        <div>
+                            {% if user_login != 1 %}
+                                <a href="/login">{{'login'|load_lang}}</a>
+                                <a href="/register">{{'register'|load_lang}}</a>
+                            {% else %}
+                                <a href="/alarm">{{'alarm'|load_lang}} {{user_alarm_count}}</a>
+                                <a href="/watch_list">{{'watchlist'|load_lang}}</a>
+                                <a href="/star_doc">{{'star_doc'|load_lang}}</a>
+                            {% endif %}
+                            <a href="/user">{{'user_tool'|load_lang}}</a>
+                            <a href="/change">{{'user_setting'|load_lang}}</a>
+                            {% if user_login == 1 %}
+                                <a href="/logout">{{'logout'|load_lang}}</a>
+                            {% endif %}
+                        </div>
+                    </details>
+                </nav>
+            </div>
+        </header>
+        <div class="gw_shell{% if last_edit != 0 or template_var_2 != '' %} gw_with_aside{% endif %}">
+            <nav class="gw_left" id="gw_left">
+                <strong>{{'list'|load_lang}}</strong>
+                <a href="/recent_changes">{{'recent_change'|load_lang}}</a>
+                <a href="/bbs/in/-1">{{'thread_bbs'|load_lang}}</a>
+                <a href="/vote">{{'vote_list'|load_lang}}</a>
+                <a href="/bbs/main">{{'bbs_main'|load_lang}}</a>
+            </nav>
+            <section>
+                <header id="section">
+                    <article class="main" id="title">
+                        <div class="gw_title">
+                            <h1 class="blank">
+                                <span class="change_space">{{title}}</span>
+                                {% if sub_title != 0 %}<sub>{{sub_title}}</sub>{% endif %}
+                            </h1>
+                            {% if last_edit != 0 %}
+                                <p class="gw_meta">{{'last_edit_time'|load_lang}} {{last_edit|slice:":16"}}{% if view_count != 0 %}<span> · {{'page_view'|load_lang}} {{view_count}}</span>{% endif %}</p>
+                            {% endif %}
+                        </div>
+                        {% if menu != 0 %}
+                            <div id="menu">
+                                {% for menu_data in menu %}
+                                    <a class="menu_item_link{% if menu_data|length > 2 and menu_data[2] == 1 %} gw_marked{% endif %}" href="{% if menu[0] != 1 %}/{% endif %}{{menu_data[0]}}">{{menu_data[1]}}</a>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </article>
+                </header>
+                <article class="main" id="main_data">
+                    {{template_var_1|safe}}
+                    {{data|safe}}
+                    {{template_var_3|safe}}
+                </article>
+            </section>
+            {% if template_var_2 != '' %}
+                <aside>{{template_var_2|safe}}</aside>
+            {% elif last_edit != 0 %}
+                <aside id="gw_side">
+                    <div class="gw_tabs">
+                        <button type="button" class="gw_on" data-side="edit">{{'recent_change'|load_lang}}</button>
+                        <button type="button" data-side="topic">{{'thread_bbs'|load_lang}}</button>
+                    </div>
+                    <div id="side_content"></div>
+                </aside>
+            {% endif %}
+        </div>
+        <footer id="footer">
+            <div>{{license|safe}}</div>
+            <a href="https://github.com/openNAMU/openNAMU">openNAMU</a>
+        </footer>
+    </body>
+</html>

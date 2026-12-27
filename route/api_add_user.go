@@ -8,6 +8,7 @@ import (
 )
 
 var add_user_invite_error = errors.New("invite error")
+var add_user_name_error = errors.New("user name error")
 
 func Add_user_hash_tx(tx *sql.Tx, id string, password_hash string, email string, encode string, invite_hash string) error {
 	temp := ""
@@ -20,6 +21,11 @@ func Add_user_hash_tx(tx *sql.Tx, id string, password_hash string, email string,
 	auth := "user"
 	if temp == "" {
 		auth = "owner"
+	}
+
+	existing_id := ""
+	if tool.Query_row_DB(tx, `select id from user_set where id = ? and name = 'pw' limit 1`, []any{&existing_id}, id) {
+		return add_user_name_error
 	}
 
 	if invite_hash != "" && !tool.Invite_consume(tx, invite_hash) {
@@ -56,7 +62,7 @@ func Api_add_user(config tool.Config, id string, password string, email string, 
 	defer tool.DB_close(db)
 
 	if encode == "" {
-		encode = tool.Get_main_encode(db)
+		encode = tool.Password_encode_default
 	}
 
 	password_hash := tool.Password_encode(db, password, encode)
@@ -68,7 +74,7 @@ func Api_add_user_invite(config tool.Config, id string, password string, email s
 	defer tool.DB_close(db)
 
 	if encode == "" {
-		encode = tool.Get_main_encode(db)
+		encode = tool.Password_encode_default
 	}
 
 	password_hash := tool.Password_encode(db, password, encode)
@@ -92,6 +98,9 @@ func Add_user_hash_with_db(db *sql.DB, id string, password_hash string, email st
 	}); err != nil {
 		if errors.Is(err, add_user_invite_error) {
 			return tool.Api_error_general("invite error")
+		}
+		if errors.Is(err, add_user_name_error) {
+			return tool.Api_error_general("user name error")
 		}
 		panic(err)
 	}

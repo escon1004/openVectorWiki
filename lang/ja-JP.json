@@ -1241,5 +1241,21 @@
     "oauth_not_configured": "OAuthログインが設定されていません。",
     "oauth_error": "OAuth認証に失敗しました。",
     "oauth_already_linked": "このOAuthアカウントは既に別のユーザーに連携されています。",
-    "oauth_link_conflict": "現在のアカウントには別のOAuthアカウントが連携されています。先に連携を解除してください。"
+    "oauth_link_conflict": "現在のアカウントには別のOAuthアカウントが連携されています。先に連携を解除してください。",
+    "oauth_provider_google": "Google",
+    "oauth_google_login": "Googleで続ける",
+    "oauth_only_account": "このアカウントは外部ログインでのみ利用できるため、連携を解除できません。",
+    "qdrant_search": "Qdrant検索",
+    "qdrant_help": "文書を分割し、キーワード(BM25)と意味(ベクトル)で同時に検索します。文書の内容は下の埋め込みサーバーに送信されます。",
+    "qdrant_enable": "Qdrant検索を使用",
+    "qdrant_url": "Qdrant URL",
+    "qdrant_api_key": "Qdrant APIキー",
+    "qdrant_collection": "Qdrantコレクション名",
+    "embedding_url": "埋め込みAPI URL (OpenAI互換)",
+    "embedding_model": "埋め込みモデル",
+    "embedding_api_key": "埋め込みAPIキー",
+    "mcp_help": "AIがボットキーでウィキを検索、閲覧、編集できます。編集にはapi_edit権限が必要です。",
+    "mcp_enable": "MCPを使用",
+    "mcp_rpm": "ユーザーごとの1分あたりのリクエスト数",
+    "mcp_write_rpm": "ユーザーごとの1分あたりの作成・編集数"
 }

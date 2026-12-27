@@ -31,6 +31,9 @@ func View_register_email_check(config tool.Config, values url.Values) string {
 
 	if User_other(db, "requires_approval") != "" {
 		config.Session.Set("submit_id", id)
+		config.Session.Delete("submit_oauth_provider")
+		config.Session.Delete("submit_oauth_id")
+		config.Session.Delete("submit_oauth_login")
 		config.Session.Set("submit_pw", pw)
 		config.Session.Set("submit_email", email)
 		config.Session.Set("submit_invite", invite_hash)

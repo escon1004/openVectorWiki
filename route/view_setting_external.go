@@ -2,6 +2,7 @@ package route
 
 import (
 	"database/sql"
+	"strconv"
 	"strings"
 
 	"opennamu/route/tool"
@@ -36,6 +37,16 @@ func Setting_external_fields() []setting_field {
 		{name: "openai_api_key"},
 		{name: "google_api_key"},
 		{name: "email_have"},
+		{name: "qdrant_enable"},
+		{name: "qdrant_url"},
+		{name: "qdrant_api_key"},
+		{name: "qdrant_collection", default_value: tool.Qdrant_default_collection},
+		{name: "embedding_url"},
+		{name: "embedding_model"},
+		{name: "embedding_api_key"},
+		{name: "mcp_enable"},
+		{name: "mcp_rpm", default_value: strconv.Itoa(tool.Mcp_default_rpm)},
+		{name: "mcp_write_rpm", default_value: strconv.Itoa(tool.Mcp_default_write_rpm)},
 	}
 	for _, provider := range Oauth_provider_ids() {
 		prefix := "oauth_" + provider + "_"
@@ -110,6 +121,30 @@ func View_setting_external_data(db *sql.DB, config tool.Config, values map[strin
 	data.WriteString(`<label for="google_api_key">` + lang("google_api_key") + `</label>` + Main_hr())
 	data.WriteString(Setting_input("google_api_key", "", "password") + Main_hr())
 
+	data.WriteString(`<h2>` + lang("qdrant_search") + `</h2>`)
+	data.WriteString(`<p>` + lang("qdrant_help") + `</p>` + Main_hr())
+	data.WriteString(`<label><input type="checkbox" name="qdrant_enable" ` + Setting_checked(values["qdrant_enable"]) + `> ` + lang("qdrant_enable") + `</label>` + Main_hr())
+	data.WriteString(`<label for="qdrant_url">` + lang("qdrant_url") + `</label>` + Main_hr())
+	data.WriteString(Setting_input("qdrant_url", values["qdrant_url"], "text", "http://127.0.0.1:6333") + Main_hr())
+	data.WriteString(`<label for="qdrant_api_key">` + lang("qdrant_api_key") + `</label>` + Main_hr())
+	data.WriteString(Setting_input("qdrant_api_key", "", "password") + Main_hr())
+	data.WriteString(`<label for="qdrant_collection">` + lang("qdrant_collection") + `</label>` + Main_hr())
+	data.WriteString(Setting_input("qdrant_collection", values["qdrant_collection"], "text") + Main_hr())
+	data.WriteString(`<label for="embedding_url">` + lang("embedding_url") + `</label>` + Main_hr())
+	data.WriteString(Setting_input("embedding_url", values["embedding_url"], "text", "https://api.openai.com/v1") + Main_hr())
+	data.WriteString(`<label for="embedding_model">` + lang("embedding_model") + `</label>` + Main_hr())
+	data.WriteString(Setting_input("embedding_model", values["embedding_model"], "text", "text-embedding-3-small") + Main_hr())
+	data.WriteString(`<label for="embedding_api_key">` + lang("embedding_api_key") + `</label>` + Main_hr())
+	data.WriteString(Setting_input("embedding_api_key", "", "password") + Main_hr())
+
+	data.WriteString(`<h2>MCP</h2>`)
+	data.WriteString(`<p>` + lang("mcp_help") + ` (` + tool.Mcp_path + `)</p>` + Main_hr())
+	data.WriteString(`<label><input type="checkbox" name="mcp_enable" ` + Setting_checked(values["mcp_enable"]) + `> ` + lang("mcp_enable") + `</label>` + Main_hr())
+	data.WriteString(`<label for="mcp_rpm">` + lang("mcp_rpm") + `</label>` + Main_hr())
+	data.WriteString(Setting_input("mcp_rpm", values["mcp_rpm"], "number") + Main_hr())
+	data.WriteString(`<label for="mcp_write_rpm">` + lang("mcp_write_rpm") + `</label>` + Main_hr())
+	data.WriteString(Setting_input("mcp_write_rpm", values["mcp_write_rpm"], "number") + Main_hr())
+
 	data.WriteString(`<h2>` + lang("email_setting") + `</h2>`)
 	data.WriteString(`<a href="/setting/phrase#s-6">(` + lang("text_setting") + `)</a>` + Main_hr())
 	data.WriteString(`<label><input type="checkbox" name="email_have" ` + Setting_checked(values["email_have"]) + `> ` + lang("email_required") + `</label>` + Main_hr())
@@ -133,6 +168,7 @@ func View_setting_external_data(db *sql.DB, config tool.Config, values map[strin
 		"discord": "https://discord.com/developers/docs/topics/oauth2",
 		"kakao":   "https://developers.kakao.com/docs/latest/en/kakaologin/common",
 		"naver":   "https://developers.naver.com/docs/login/api/api.md",
+		"google":  "https://developers.google.com/identity/openid-connect/openid-connect",
 	}
 	for _, provider := range Oauth_provider_ids() {
 		prefix := "oauth_" + provider + "_"

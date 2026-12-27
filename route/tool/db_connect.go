@@ -395,7 +395,7 @@ func DB_open_set_init(new_db_set map[string]string) (*sql.DB, error) {
 
 func DB_open_set_internal(new_db_set map[string]string, with_db_name bool) (*sql.DB, error) {
 	if new_db_set["db_type"] == "sqlite" {
-		return sql.Open("sqlite", filepath.Join(new_db_set["db_name"]+".db")+"?_pragma=journal_mode(WAL)&_pragma=busy_timeout=5000")
+		return sql.Open("sqlite", filepath.Join(new_db_set["db_name"]+".db")+"?_pragma=busy_timeout=5000&_pragma=journal_mode(WAL)&_txlock=immediate")
 	} else if new_db_set["db_type"] == "turso" {
 		if !Turso_platform_supported() {
 			return nil, fmt.Errorf("turso is not supported on %s/%s; use sqlite or mysql db_type", runtime.GOOS, runtime.GOARCH)
@@ -492,7 +492,7 @@ func Start_keeper_locked() error {
 		}
 		db, err = sql.Open("turso", path)
 	} else {
-		dsn := path + "?_pragma=journal_mode(WAL)&_pragma=busy_timeout=5000"
+		dsn := path + "?_pragma=busy_timeout=5000&_pragma=journal_mode(WAL)&_txlock=immediate"
 		db, err = sql.Open("sqlite", dsn)
 	}
 	if err != nil {

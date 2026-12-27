@@ -1,6 +1,10 @@
 package route
 
-import "opennamu/route/tool"
+import (
+	"database/sql"
+
+	"opennamu/route/tool"
+)
 
 func Api_user_password_post(config tool.Config, current_password string, password string, password_repeat string) *tool.Api_error {
 	db := tool.DB_connect()
@@ -22,6 +26,12 @@ func Api_user_password_post(config tool.Config, current_password string, passwor
 	if !tool.Password_check(db, config.IP, current_password) {
 		return tool.Api_error_general("password error")
 	}
-	User_save(db, config.IP, "pw", tool.Password_encode(db, password, tool.Get_user_encode(db, config.IP)))
+	password_hash := tool.Password_encode(db, password, tool.Password_encode_default)
+	if err := tool.DB_transaction(db, func(tx *sql.Tx) error {
+		User_password_save(tx, config.IP, password_hash)
+		return nil
+	}); err != nil {
+		panic(err)
+	}
 	return nil
 }

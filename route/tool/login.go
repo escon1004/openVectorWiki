@@ -3,11 +3,18 @@ package tool
 import (
 	"crypto/sha256"
 	"crypto/sha3"
+	"crypto/subtle"
 	"database/sql"
+	"encoding/base64"
 	"encoding/hex"
+	"strings"
+
+	"golang.org/x/crypto/bcrypt"
 )
 
-func Get_main_encode(db *sql.DB) string {
+const Password_encode_default = "bcrypt"
+
+func Get_main_encode(db DB_runner) string {
 	encode := ""
 	Query_row_DB(
 		db,
@@ -22,12 +29,40 @@ func Get_main_encode(db *sql.DB) string {
 	return encode
 }
 
+func Password_bcrypt_input(password string) []byte {
+	hash_data := sha256.Sum256([]byte("opennamu-bcrypt\n" + password))
+	return []byte(base64.StdEncoding.EncodeToString(hash_data[:]))
+}
+
+func Password_is_bcrypt(password_hash string) bool {
+	return strings.HasPrefix(password_hash, "$2")
+}
+
+func Password_verify(db *sql.DB, password string, password_hash string, encode string) bool {
+	if password_hash == "" {
+		return false
+	}
+	if Password_is_bcrypt(password_hash) {
+		return bcrypt.CompareHashAndPassword([]byte(password_hash), Password_bcrypt_input(password)) == nil
+	}
+	if encode == Password_encode_default {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(password_hash), []byte(Password_encode(db, password, encode))) == 1
+}
+
 func Password_encode(db *sql.DB, password string, encode string) string {
 	if encode == "" {
 		encode = Get_main_encode(db)
 	}
 
 	switch encode {
+	case Password_encode_default:
+		hash_data, err := bcrypt.GenerateFromPassword(Password_bcrypt_input(password), bcrypt.DefaultCost)
+		if err != nil {
+			panic(err)
+		}
+		return string(hash_data)
 	case "sha256":
 		hash_data := sha256.Sum256([]byte(password))
 		return hex.EncodeToString(hash_data[:])
@@ -57,7 +92,7 @@ func Password_encode(db *sql.DB, password string, encode string) string {
 	return hex.EncodeToString(hash_data[:])
 }
 
-func Get_user_encode(db *sql.DB, id string) string {
+func Get_user_encode(db DB_runner, id string) string {
 	encode := ""
 	Query_row_DB(
 		db,
@@ -83,7 +118,5 @@ func Password_check(db *sql.DB, id string, password string) bool {
 		id,
 	)
 
-	password_encode := Password_encode(db, password, Get_user_encode(db, id))
-
-	return db_password == password_encode
+	return Password_verify(db, password, db_password, Get_user_encode(db, id))
 }

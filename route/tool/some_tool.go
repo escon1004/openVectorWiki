@@ -690,12 +690,6 @@ func Get_init_set_list(need string) map[string]map[string]any {
 			"default": "namumark",
 			"list":    []string{"namumark", "namumark_beta", "macromark", "markdown", "monimark", "raw", "plain"},
 		},
-		"encode": {
-			"display": "Encryption method",
-			"require": "select",
-			"default": "sha3",
-			"list":    []string{"sha3", "sha3-salt", "sha3-512", "sha3-512-salt"},
-		},
 	}
 
 	if need == "" || need == "all" {

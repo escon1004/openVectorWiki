@@ -26,22 +26,18 @@ func Api_auth_fix_post(config tool.Config, user_name string, values url.Values) 
 
 	encode := ""
 	hash := ""
-	set_name := "pw"
 	if choice == "password_change" || choice == "2fa_password_change" {
-		encode = tool.Get_user_encode(db, user_name)
+		encode = tool.Password_encode_default
 		hash = tool.Password_encode(db, values.Get("new_password"), encode)
-		if choice == "2fa_password_change" {
-			set_name = "2fa_pw"
-		}
 	}
 
 	if err := tool.DB_transaction(db, func(tx *sql.Tx) error {
-		if choice == "password_change" || choice == "2fa_password_change" {
-			User_save(tx, user_name, set_name, hash)
-			if choice == "2fa_password_change" {
-				User_save(tx, user_name, "2fa_pw_encode", encode)
-				User_save(tx, user_name, "2fa", "on")
-			}
+		if choice == "password_change" {
+			User_password_save(tx, user_name, hash)
+		} else if choice == "2fa_password_change" {
+			User_save(tx, user_name, "2fa_pw", hash)
+			User_save(tx, user_name, "2fa_pw_encode", encode)
+			User_save(tx, user_name, "2fa", "on")
 		} else if choice == "2fa_off" {
 			User_delete(tx, user_name, "2fa")
 			User_delete(tx, user_name, "2fa_pw")

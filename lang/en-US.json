@@ -1325,5 +1325,21 @@
     "oauth_not_configured": "OAuth login is not configured.",
     "oauth_error": "OAuth authentication failed.",
     "oauth_already_linked": "This OAuth account is already linked to another user.",
-    "oauth_link_conflict": "A different OAuth account is already linked to your account. Unlink it first."
+    "oauth_link_conflict": "A different OAuth account is already linked to your account. Unlink it first.",
+    "oauth_provider_google": "Google",
+    "oauth_google_login": "Continue with Google",
+    "oauth_only_account": "This account can only sign in through an external login, so it cannot be unlinked.",
+    "qdrant_search": "Qdrant search",
+    "qdrant_help": "Documents are split into passages and searched by keyword (BM25) and meaning (vectors) together. Document text is sent to the embedding server below.",
+    "qdrant_enable": "Enable Qdrant search",
+    "qdrant_url": "Qdrant URL",
+    "qdrant_api_key": "Qdrant API key",
+    "qdrant_collection": "Qdrant collection name",
+    "embedding_url": "Embedding API URL (OpenAI compatible)",
+    "embedding_model": "Embedding model",
+    "embedding_api_key": "Embedding API key",
+    "mcp_help": "AI clients can search, read and edit the wiki with a bot key. Editing requires the api_edit permission.",
+    "mcp_enable": "Enable MCP",
+    "mcp_rpm": "Requests per minute per user",
+    "mcp_write_rpm": "Creates and edits per minute per user"
 }

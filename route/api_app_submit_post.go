@@ -43,7 +43,7 @@ func App_submit_action(db *sql.DB, config tool.Config, user_id string, approve b
 			return false
 		}
 		if encode == "" {
-			encode = tool.Get_main_encode(db)
+			encode = tool.Password_encode_default
 		}
 		password_hash = tool.Password_encode(db, application["pw"], encode)
 	}
@@ -54,6 +54,12 @@ func App_submit_action(db *sql.DB, config tool.Config, user_id string, approve b
 	if err := tool.DB_transaction(db, func(tx *sql.Tx) error {
 		if err := Add_user_hash_tx(tx, application_id, password_hash, application["email"], encode, application["invite"]); err != nil {
 			return err
+		}
+		if application["oauth_id"] != "" {
+			identity := Oauth_identity{Provider: application["oauth_provider"], Id: application["oauth_id"], Login: application["oauth_login"]}
+			if err := Oauth_identity_save_tx(tx, application_id, identity, password_hash); err != nil {
+				return err
+			}
 		}
 		if _, err := tx.Exec(tool.DB_change("insert into user_set (name, id, data) values ('approval_question', ?, ?)"), application_id, application["question"]); err != nil {
 			return err
@@ -67,7 +73,7 @@ func App_submit_action(db *sql.DB, config tool.Config, user_id string, approve b
 		tool.Do_insert_auth_history(tx, config.IP, "application_approve ("+user_id+")")
 		return nil
 	}); err != nil {
-		if errors.Is(err, add_user_invite_error) {
+		if errors.Is(err, add_user_invite_error) || errors.Is(err, add_user_name_error) || errors.Is(err, err_oauth_linked_other) {
 			return false
 		}
 		panic(err)
