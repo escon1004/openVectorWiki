@@ -23,7 +23,7 @@ const (
 	db_pool_max_stream      = 4
 	db_pool_buffer_bytes    = 1 << 20
 	db_cache_entry_bytes    = 64 << 10
-	db_cache_max_bytes      = 4 << 20
+	db_cache_max_bytes      = 16 << 20
 	db_cache_max_age        = 5 * time.Second
 )
 
@@ -47,6 +47,9 @@ type db_pool struct {
 	stream_slot      chan struct{}
 	all_version      atomic.Uint64
 	table_version    map[string]*atomic.Uint64
+	cache_mutex      sync.Mutex
+	cache            map[string]db_cache_entry
+	cache_bytes      int
 }
 
 type db_cache_entry struct {
@@ -54,13 +57,11 @@ type db_cache_entry struct {
 	rows    [][]driver.Value
 	version uint64
 	made_at time.Time
+	size    int
 }
 
 type db_pool_connector struct {
-	pool        *db_pool
-	cache_mutex sync.Mutex
-	cache       map[string]db_cache_entry
-	cache_bytes int
+	pool *db_pool
 }
 
 type db_pool_conn struct {
@@ -115,6 +116,7 @@ func DB_pool_open(set map[string]string) (*sql.DB, error) {
 			pinned_slot:      make(chan struct{}, db_pool_max_pinned),
 			stream_slot:      make(chan struct{}, db_pool_max_stream),
 			table_version:    map[string]*atomic.Uint64{},
+			cache:            map[string]db_cache_entry{},
 		}
 		for table := range db_pool_table_list {
 			db_pool_current.table_version[table] = &atomic.Uint64{}
@@ -122,7 +124,7 @@ func DB_pool_open(set map[string]string) (*sql.DB, error) {
 		db_pool_key = key
 	}
 
-	db := sql.OpenDB(&db_pool_connector{pool: db_pool_current, cache: map[string]db_cache_entry{}})
+	db := sql.OpenDB(&db_pool_connector{pool: db_pool_current})
 	db.SetMaxIdleConns(-1)
 	return db, nil
 }
@@ -204,25 +206,26 @@ func (connector *db_pool_connector) Open(string) (driver.Conn, error) {
 	return connector.Connect(context.Background())
 }
 
-func (connector *db_pool_connector) Cache_get(key string, version uint64) (db_cache_entry, bool) {
-	connector.cache_mutex.Lock()
-	defer connector.cache_mutex.Unlock()
+func (pool *db_pool) Cache_get(key string, version uint64) (db_cache_entry, bool) {
+	pool.cache_mutex.Lock()
+	defer pool.cache_mutex.Unlock()
 
-	entry, exists := connector.cache[key]
+	entry, exists := pool.cache[key]
 	return entry, exists && entry.version == version && time.Since(entry.made_at) < db_cache_max_age
 }
 
-func (connector *db_pool_connector) Cache_set(key string, entry db_cache_entry, size int) {
-	connector.cache_mutex.Lock()
-	defer connector.cache_mutex.Unlock()
+func (pool *db_pool) Cache_set(key string, entry db_cache_entry) {
+	pool.cache_mutex.Lock()
+	defer pool.cache_mutex.Unlock()
 
-	size += len(key)
-	if connector.cache_bytes+size > db_cache_max_bytes {
-		connector.cache = map[string]db_cache_entry{}
-		connector.cache_bytes = 0
+	entry.size += len(key)
+	pool.cache_bytes -= pool.cache[key].size
+	if pool.cache_bytes+entry.size > db_cache_max_bytes {
+		pool.cache = map[string]db_cache_entry{}
+		pool.cache_bytes = 0
 	}
-	connector.cache[key] = entry
-	connector.cache_bytes += size
+	pool.cache[key] = entry
+	pool.cache_bytes += entry.size
 }
 
 func DB_link_preload(db *sql.DB, doc_name string) {
@@ -235,7 +238,11 @@ func DB_link_preload(db *sql.DB, doc_name string) {
 	}
 
 	version := connector.pool.Version([]string{"data"})
-	rows := Query_DB(db, "select back.link, data.title from back left join data on data.title = back.link where back.title = ?", doc_name)
+	made_at := time.Now()
+	rows, err := connector.pool.db.Query(DB_change("select back.link, data.title from back left join data on data.title = back.link where back.title = ?"), doc_name)
+	if err != nil {
+		return
+	}
 	defer rows.Close()
 	for rows.Next() {
 		link := ""
@@ -244,11 +251,11 @@ func DB_link_preload(db *sql.DB, doc_name string) {
 			return
 		}
 		key, _ := DB_pool_cache_key(DB_change(Data_title_query), []any{link})
-		entry := db_cache_entry{columns: []string{"title"}, version: version, made_at: time.Now()}
+		entry := db_cache_entry{columns: []string{"title"}, version: version, made_at: made_at, size: len(title.String)}
 		if title.Valid {
 			entry.rows = [][]driver.Value{{title.String}}
 		}
-		connector.Cache_set(key, entry, len(title.String))
+		connector.pool.Cache_set(key, entry)
 	}
 }
 
@@ -405,7 +412,7 @@ func (conn *db_pool_conn) QueryContext(ctx context.Context, query string, named_
 		if key, valid := DB_pool_cache_key(query, args); valid {
 			cache_key = key
 			version = connector.pool.Version(table_list)
-			if entry, exists := connector.Cache_get(cache_key, version); exists {
+			if entry, exists := connector.pool.Cache_get(cache_key, version); exists {
 				return &db_pool_rows{columns: entry.columns, rows: entry.rows}, nil
 			}
 		}
@@ -414,6 +421,7 @@ func (conn *db_pool_conn) QueryContext(ctx context.Context, query string, named_
 		defer conn.Changed(query)
 	}
 
+	made_at := time.Now()
 	rows, err := runner.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
@@ -423,7 +431,7 @@ func (conn *db_pool_conn) QueryContext(ctx context.Context, query string, named_
 		return nil, err
 	}
 	if cache_key != "" && result.stream == nil && size <= db_cache_entry_bytes {
-		connector.Cache_set(cache_key, db_cache_entry{columns: result.columns, rows: result.rows, version: version, made_at: time.Now()}, size)
+		connector.pool.Cache_set(cache_key, db_cache_entry{columns: result.columns, rows: result.rows, version: version, made_at: made_at, size: size})
 	}
 	return result, nil
 }
