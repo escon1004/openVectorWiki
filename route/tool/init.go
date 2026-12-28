@@ -1307,6 +1307,7 @@ func Always_init(db *sql.DB, version string) {
 		}
 	}
 
+	File_storage_check(db)
 	if Get_file_storage_type(db) != "db" {
 		image_url := Get_image_url(db)
 		exists_folder := false

@@ -1,6 +1,7 @@
 package route
 
 import (
+	"database/sql"
 	"log"
 	"net/url"
 	"os"
@@ -40,12 +41,22 @@ func Api_edit_file_delete_post(config tool.Config, doc_name string, values url.V
 		}
 	}
 	if storage_db {
-		if err := tool.R2_delete_file(db, tool.File_blob_r2_key(db, doc_name)); err != nil {
+		r2_key := tool.File_blob_r2_key(db, doc_name)
+		if err := tool.R2_delete_file(db, r2_key); err != nil {
 			log.Printf("[R2] %s delete failed: %v", doc_name, err)
 			return return_data, tool.Api_error_general("file delete error")
 		}
-		if err := tool.File_blob_delete(db, doc_name); err != nil {
+		moved_r2_key := ""
+		if err := tool.DB_transaction(db, func(tx *sql.Tx) (err error) {
+			moved_r2_key, err = tool.File_blob_take(tx, doc_name)
+			return err
+		}); err != nil {
 			return return_data, tool.Api_error_general("file delete error")
+		}
+		if moved_r2_key != r2_key {
+			if err := tool.R2_delete_file(db, moved_r2_key); err != nil {
+				log.Printf("[R2] %s cleanup failed: %v", moved_r2_key, err)
+			}
 		}
 	} else if err := os.Remove(file_path); err != nil && !os.IsNotExist(err) {
 		return return_data, tool.Api_error_general("file delete error")

@@ -9,6 +9,7 @@ import (
 	"io"
 	"log"
 	"math"
+	"os"
 	"strconv"
 	"strings"
 )
@@ -20,9 +21,35 @@ const File_blob_chunk_size = 512 * 1024
 var File_blob_err_too_large = fmt.Errorf("file blob is too large")
 var File_blob_err_empty = fmt.Errorf("file blob is empty")
 
+func File_setting_env_name(name string) string {
+	return "NAMU_" + strings.ToUpper(name)
+}
+
+func File_setting_env(name string) string {
+	value := strings.TrimSpace(os.Getenv(File_setting_env_name(name)))
+	if name == file_blob_storage_setting {
+		value = strings.ToLower(value)
+		if value != "local" && value != "db" && value != "r2" {
+			return ""
+		}
+	}
+	return value
+}
+
+func File_storage_check(db *sql.DB) {
+	if os.Getenv(File_setting_env_name(file_blob_storage_setting)) != "" && File_setting_env(file_blob_storage_setting) == "" {
+		log.Printf("[FILE] %s must be local, db or r2", File_setting_env_name(file_blob_storage_setting))
+	}
+	if Get_file_storage_type(db) == "r2" {
+		if _, err := R2_config_load(db); err != nil {
+			log.Printf("[R2] %v", err)
+		}
+	}
+}
+
 func Get_file_storage_type(db *sql.DB) string {
-	data := ""
-	if db != nil {
+	data := File_setting_env(file_blob_storage_setting)
+	if data == "" && db != nil {
 		Query_row_DB(
 			db,
 			"select data from other where name = ?",
@@ -126,6 +153,12 @@ func File_blob_delete(runner DB_runner, doc_name string) error {
 
 	Exec_DB_internal(runner, "delete from file_blob where doc_name = ?", doc_name)
 	return nil
+}
+
+func File_blob_take(tx *sql.Tx, doc_name string) (string, error) {
+	Exec_DB_internal(tx, "update file_blob set chunk_no = chunk_no where doc_name = ? and chunk_no = '00000000'", doc_name)
+	r2_key := File_blob_r2_key(tx, doc_name)
+	return r2_key, File_blob_delete(tx, doc_name)
 }
 
 func File_blob_rename(runner DB_runner, old_doc_name string, new_doc_name string) error {
@@ -235,6 +268,9 @@ func (reader *File_blob_reader) Read(target []byte) (int, error) {
 	chunk_index := int(reader.offset / File_blob_chunk_size)
 	if reader.buffer_index != chunk_index {
 		if err := reader.Load_chunk(chunk_index); err != nil {
+			if reader.Switch_r2() {
+				return reader.Read_r2(target)
+			}
 			return 0, err
 		}
 	}
@@ -278,6 +314,28 @@ func (reader *File_blob_reader) Close_r2() {
 		_ = reader.r2_body.Close()
 		reader.r2_body = nil
 	}
+}
+
+func (reader *File_blob_reader) Switch_r2() bool {
+	data := ""
+	etag := ""
+	Query_row_DB(
+		reader.db,
+		"select data, blob_etag from file_blob where doc_name = ? and chunk_no = '00000000'",
+		[]any{&data, &etag},
+		reader.doc_name,
+	)
+	r2_key, moved := strings.CutPrefix(data, r2_blob_prefix)
+	if !moved || etag != reader.etag {
+		return false
+	}
+	r2_config, err := R2_config_load(reader.db)
+	if err != nil {
+		return false
+	}
+	reader.r2_key = r2_key
+	reader.r2_config = r2_config
+	return true
 }
 
 func (reader *File_blob_reader) Read_r2(target []byte) (int, error) {

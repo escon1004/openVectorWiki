@@ -24,8 +24,17 @@ func Api_setting_main_post(config tool.Config, form map[string]string) *tool.Api
 	if form["r2_secret_access_key"] == "" {
 		form["r2_secret_access_key"] = tool.Get_setting_value_exact(db, "r2_secret_access_key", "", "")
 	}
-	if form["file_storage"] == "r2" {
-		r2_config := tool.R2_config{Endpoint: form["r2_endpoint"], Bucket: form["r2_bucket"], Access_key: form["r2_access_key_id"], Secret_key: form["r2_secret_access_key"]}
+	r2_value := map[string]string{}
+	for _, name := range []string{"file_storage", "r2_endpoint", "r2_bucket", "r2_access_key_id", "r2_secret_access_key"} {
+		r2_value[name] = tool.File_setting_env(name)
+		if r2_value[name] == "" {
+			r2_value[name] = form[name]
+		} else {
+			form[name] = tool.Get_setting_value_exact(db, name, "", "")
+		}
+	}
+	if r2_value["file_storage"] == "r2" {
+		r2_config := tool.R2_config{Endpoint: r2_value["r2_endpoint"], Bucket: r2_value["r2_bucket"], Access_key: r2_value["r2_access_key_id"], Secret_key: r2_value["r2_secret_access_key"]}
 		if !r2_config.Valid() {
 			return tool.Api_error_general("invalid data")
 		}

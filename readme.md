@@ -225,6 +225,8 @@ Uploaded files can be stored in the `database`, on `local disk` or in `Cloudflar
 - Database storage increases size by about 33% due to base64 encoding, growing the database and its backups. When the SQLite/Turso automatic backup (`back_up`) is enabled, uploaded files are included in the backup.
 - Wikis with large media (e.g. videos) should use `local disk` or `Cloudflare R2`.
 - For R2, create a bucket and an R2 API token with Object Read & Write permission for it, then enter the S3 API endpoint, bucket name, access key ID and secret access key below `File storage`. Keep the bucket private; the wiki reads files from it and serves them after checking permissions.
+- The storage mode and R2 values can also be set with environment variables: `NAMU_FILE_STORAGE` (`local`, `db` or `r2`), `NAMU_R2_ENDPOINT`, `NAMU_R2_BUCKET`, `NAMU_R2_ACCESS_KEY_ID` and `NAMU_R2_SECRET_ACCESS_KEY`. A variable takes precedence over the admin setting and is never written to the database.
+- To move files already stored in the database to R2, select R2 and run `openNAMU em file_to_r2` (in Docker: `docker exec openvectorwiki openNAMU em file_to_r2`). The wiki stays available, each file is replaced only after its R2 copy is verified, and running the command again continues with the remaining files. Back up the database first.
 - The automatic backup does not include files stored in R2. The database only keeps references to them, so keep both the bucket and the database.
 
 ## Current status

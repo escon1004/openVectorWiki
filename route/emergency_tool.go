@@ -49,6 +49,7 @@ func Emergency_print_menu() {
 	fmt.Println("32. SQLite to Turso")
 	fmt.Println("35. SQLite to PostgreSQL")
 	fmt.Println("36. PostgreSQL to SQLite")
+	fmt.Println("37. Database files to Cloudflare R2")
 
 }
 
@@ -368,6 +369,9 @@ func Run_emergency_tool(arguments []string) int {
 	if choice == "turso_to_sqlite" {
 		choice = "33"
 	}
+	if choice == "file_to_r2" {
+		choice = "37"
+	}
 	if choice == "bot_key" {
 		choice = "34"
 	}
@@ -534,6 +538,10 @@ func Run_emergency_tool(arguments []string) int {
 		user_id := Emergency_input(reader, "User id (empty = every key) : ")
 		removed := tool.Bot_key_revoke(db, user_id, "")
 		fmt.Printf("Removed bot keys: %d\n", removed)
+	case "37":
+		moved, failed, remaining, move_err := tool.File_blob_move_all_r2(db)
+		fmt.Printf("Moved: %d, failed: %d, remaining: %d\n", moved, failed, remaining)
+		err = move_err
 	case "25":
 		err = Emergency_recalc_data_set(db)
 	case "26":

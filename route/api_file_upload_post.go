@@ -100,8 +100,8 @@ func File_upload_store_db(config tool.Config, db *sql.DB, doc_name string, file_
 
 			return tool.DB_transaction(db, func(tx *sql.Tx) error {
 				if blob_exists {
-					old_r2_key = tool.File_blob_r2_key(tx, doc_name)
-					if err := tool.File_blob_delete(tx, doc_name); err != nil {
+					var err error
+					if old_r2_key, err = tool.File_blob_take(tx, doc_name); err != nil {
 						return err
 					}
 				}

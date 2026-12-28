@@ -1,7 +1,6 @@
 package tool
 
 import (
-	"bytes"
 	"crypto/hmac"
 	"crypto/sha256"
 	"database/sql"
@@ -22,6 +21,7 @@ const r2_region = "auto"
 const r2_blob_prefix = "r2:"
 
 var r2_bucket_regex = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$`)
+var r2_error_code_regex = regexp.MustCompile(`<Code>([A-Za-z0-9]+)</Code>`)
 var r2_client = R2_client_make()
 
 type R2_config struct {
@@ -64,6 +64,9 @@ func (config R2_config) Valid() bool {
 
 func R2_config_load(db *sql.DB) (R2_config, error) {
 	value := func(name string) string {
+		if env_value := File_setting_env(name); env_value != "" {
+			return env_value
+		}
 		return strings.TrimSpace(Get_setting_value_exact(db, name, "", ""))
 	}
 	config := R2_config{
@@ -129,9 +132,13 @@ func (config R2_config) Request(method string, key string, body io.Reader, size 
 		return nil, err
 	}
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		message, _ := io.ReadAll(io.LimitReader(response.Body, 300))
+		message, _ := io.ReadAll(io.LimitReader(response.Body, 4096))
 		_ = response.Body.Close()
-		return nil, fmt.Errorf("r2 %s status: %s %s", method, response.Status, bytes.TrimSpace(message))
+		error_code := ""
+		if match := r2_error_code_regex.FindSubmatch(message); match != nil {
+			error_code = string(match[1])
+		}
+		return nil, fmt.Errorf("r2 %s status: %s %s", method, response.Status, error_code)
 	}
 	if offset > 0 && response.StatusCode != http.StatusPartialContent {
 		_ = response.Body.Close()

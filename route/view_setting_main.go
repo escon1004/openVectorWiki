@@ -99,6 +99,13 @@ func Setting_input(name string, value string, input_type string, placeholder ...
 		`"` + placeholder_attr + `>`
 }
 
+func Setting_file_input(name string, value string, input_type string, placeholder ...string) string {
+	if tool.File_setting_env(name) == "" {
+		return Setting_input(name, value, input_type, placeholder...)
+	}
+	return strings.Replace(Setting_input(name, "", input_type, tool.File_setting_env_name(name)), "<input ", "<input disabled ", 1)
+}
+
 func Setting_textarea(name string, value string, class_name string) string {
 	if class_name == "" {
 		class_name = "opennamu_textarea_100"
@@ -341,16 +348,22 @@ func View_setting_main_data(db *sql.DB, config tool.Config, values map[string]st
 		"db": lang("file_storage_db"),
 		"r2": "Cloudflare R2",
 	}
-	data.WriteString(`<select id="file_storage" name="file_storage">` + Setting_options(values["file_storage"], []string{"", "db", "r2"}, file_storage_labels) + `</select>` + Main_hr())
+	file_storage := values["file_storage"]
+	file_storage_attr := ""
+	if env_value := tool.File_setting_env("file_storage"); env_value != "" {
+		file_storage = strings.TrimPrefix(env_value, "local")
+		file_storage_attr = " disabled"
+	}
+	data.WriteString(`<select id="file_storage" name="file_storage"` + file_storage_attr + `>` + Setting_options(file_storage, []string{"", "db", "r2"}, file_storage_labels) + `</select>` + Main_hr())
 	data.WriteString(`<span>` + lang("file_storage_db_warning") + `</span>` + Main_hr())
 	data.WriteString(`<label for="r2_endpoint">` + lang("r2_endpoint") + `</label>` + Main_hr())
-	data.WriteString(Setting_input("r2_endpoint", values["r2_endpoint"], "text", "https://<account id>.r2.cloudflarestorage.com") + Main_hr())
+	data.WriteString(Setting_file_input("r2_endpoint", values["r2_endpoint"], "text", "https://<account id>.r2.cloudflarestorage.com") + Main_hr())
 	data.WriteString(`<label for="r2_bucket">` + lang("r2_bucket") + `</label>` + Main_hr())
-	data.WriteString(Setting_input("r2_bucket", values["r2_bucket"], "text") + Main_hr())
+	data.WriteString(Setting_file_input("r2_bucket", values["r2_bucket"], "text") + Main_hr())
 	data.WriteString(`<label for="r2_access_key_id">` + lang("r2_access_key_id") + `</label>` + Main_hr())
-	data.WriteString(Setting_input("r2_access_key_id", values["r2_access_key_id"], "text") + Main_hr())
+	data.WriteString(Setting_file_input("r2_access_key_id", values["r2_access_key_id"], "text") + Main_hr())
 	data.WriteString(`<label for="r2_secret_access_key">` + lang("r2_secret_access_key") + `</label>` + Main_hr())
-	data.WriteString(Setting_input("r2_secret_access_key", "", "password") + Main_hr())
+	data.WriteString(Setting_file_input("r2_secret_access_key", "", "password") + Main_hr())
 	data.WriteString(`<label><input type="checkbox" name="history_recording_off" ` + Setting_checked(values["history_recording_off"]) + `> ` + lang("set_history_recording_off") + `</label>` + Main_hr())
 	data.WriteString(`<label><input type="checkbox" name="move_with_redirect" ` + Setting_checked(values["move_with_redirect"]) + `> ` + lang("move_with_redirect") + ` (` + lang("not_working") + `)</label>` + Main_hr())
 	data.WriteString(`<label for="slow_thread">` + lang("slow_thread") + ` (` + lang("second") + `) (` + lang("off") + ` : ` + lang("empty") + `)</label>` + Main_hr())
