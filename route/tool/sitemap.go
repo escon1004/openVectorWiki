@@ -138,6 +138,11 @@ func Make_sitemap(db *sql.DB) (int, int, error) {
 		if err := Write_file(file_name, data.String(), 0644); err != nil {
 			return 0, 0, fmt.Errorf("%w : %s", Err_sitemap_file_write, file_name)
 		}
+		if count == 1 {
+			if err := Write_file("sitemap.xml", data.String(), 0644); err != nil {
+				return 0, 0, fmt.Errorf("%w : sitemap.xml", Err_sitemap_file_write)
+			}
+		}
 	}
 
 	if err := Remove_sitemap_stale_files(count); err != nil {

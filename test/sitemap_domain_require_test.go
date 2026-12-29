@@ -87,7 +87,7 @@ func Test_make_sitemap_domain_require(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read sitemap.xml: %v", err)
 	}
-	if !strings.Contains(string(index_data), `<loc>http://wiki.example.org/sitemap_0.xml</loc>`) {
-		t.Errorf("sitemap.xml index should use the domain setting, got: %s", index_data)
+	if string(index_data) != string(sitemap_zero) {
+		t.Errorf("sitemap.xml should list the documents of a single part, got: %s", index_data)
 	}
 }
