@@ -219,7 +219,7 @@ func Get_template(db *sql.DB, config Config, name string, data string, other []a
 	}
 
 	if main_head, ok := imp_3[3].(string); ok {
-		imp_3[3] = main_head + `<link rel="alternate" type="application/rss+xml" title="Recent changes" href="/rss/recent">`
+		imp_3[3] = main_head + option["alternate"] + `<link rel="alternate" type="application/rss+xml" title="Recent changes" href="/rss/recent">`
 	}
 
 	context := pongo2.Context{
@@ -254,6 +254,7 @@ func Get_template(db *sql.DB, config Config, name string, data string, other []a
 		"user_ip":          imp_2[10],
 		"user_discuss":     imp_2[11],
 		"user_path":        path,
+		"page_language":    option["language"],
 		"user_level":       imp_2[13],
 
 		"sub_title":       imp_3[0],

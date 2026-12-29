@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 )
 
 var Err_sitemap_domain_require = errors.New("sitemap domain require")
@@ -65,6 +66,22 @@ func Make_sitemap(db *sql.DB) (int, int, error) {
 		return 0, 0, err
 	}
 
+	date_map := map[string]string{}
+	rows, err := db.Query(DB_change("select doc_name, set_data from data_set where set_name = 'last_edit'"))
+	if err != nil {
+		return 0, 0, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		title, date := "", ""
+		if err := rows.Scan(&title, &date); err != nil {
+			return 0, 0, err
+		}
+		if date, _, _ = strings.Cut(date, " "); len(date) == len(time.DateOnly) {
+			date_map[title] = date
+		}
+	}
+
 	const sitemap_max_count = 30000
 
 	count := (len(titles) + sitemap_max_count - 1) / sitemap_max_count
@@ -108,7 +125,11 @@ func Make_sitemap(db *sql.DB) (int, int, error) {
 		for _, title := range titles[start:end] {
 			data.WriteString("<url><loc>")
 			data.WriteString(Sitemap_xml_escape(domain + "/w/" + Url_parser(title)))
-			data.WriteString("</loc></url>\n")
+			data.WriteString("</loc>")
+			if date := date_map[title]; date != "" {
+				data.WriteString("<lastmod>" + Sitemap_xml_escape(date) + "</lastmod>")
+			}
+			data.WriteString("</url>\n")
 		}
 
 		data.WriteString("</urlset>")

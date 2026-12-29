@@ -27,6 +27,9 @@ func Create_sitemap_db(t *testing.T) *sql.DB {
 	if _, err := db.Exec(`CREATE TABLE data (test TEXT, title TEXT, data TEXT, type TEXT)`); err != nil {
 		t.Fatalf("create data table: %v", err)
 	}
+	if _, err := db.Exec(`CREATE TABLE data_set (doc_name TEXT, doc_rev TEXT, set_name TEXT, set_data TEXT)`); err != nil {
+		t.Fatalf("create data_set table: %v", err)
+	}
 	if _, err := db.Exec(`INSERT INTO data (title, data, type) VALUES ('테스트문서', 'x', '')`); err != nil {
 		t.Fatalf("insert document: %v", err)
 	}

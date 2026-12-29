@@ -1,6 +1,7 @@
 package route
 
 import (
+	"database/sql"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -23,11 +24,52 @@ func View_w_get_first_image(data string) string {
 	return tool.HTML_unescape(match[1])
 }
 
+func View_w_language(doc_name string) (string, string) {
+	for _, language := range []string{"en", "ja", "ko"} {
+		if base_name, found := strings.CutPrefix(doc_name, language+"/"); found && base_name != "" {
+			return language, base_name
+		}
+	}
+	return "", doc_name
+}
+
+func View_w_alternate(db *sql.DB, config tool.Config, domain string, doc_name string) string {
+	_, base_name := View_w_language(doc_name)
+	out := ""
+	count := 0
+	for _, language := range []string{"", "en", "ja", "ko"} {
+		title := base_name
+		tag := tool.Get_language(db, "language_tag", false)
+		if language != "" {
+			title = language + "/" + base_name
+			tag = language
+		}
+		exist := ""
+		if !tool.Query_row_DB(db, "select title from data where title = ?", []any{&exist}, title) || !tool.Check_acl(db, title, "", "render", config.IP) {
+			continue
+		}
+		count++
+		out += `<link rel="alternate" hreflang="` + tool.HTML_escape(tag) + `" href="` + tool.HTML_escape(domain+"/w/"+tool.Url_parser(title)) + `">`
+	}
+	if count < 2 {
+		return ""
+	}
+	return out
+}
+
 func View_w(c *gin.Context, config tool.Config, doc_name string, view_type string) (string, int) {
 	db := tool.DB_connect()
 	defer tool.DB_close(db)
 
 	do_type := view_type
+	domain := strings.TrimRight(tool.Get_domain(db, true), "/")
+	if tool.Domain_setting_is_empty(tool.Get_domain(db, true)) {
+		protocol := "http"
+		if c.Request.TLS != nil || strings.EqualFold(c.GetHeader("X-Forwarded-Proto"), "https") {
+			protocol = "https"
+		}
+		domain = protocol + "://" + c.Request.Host
+	}
 
 	Document_page_view_increment(db, doc_name)
 
@@ -72,22 +114,12 @@ func View_w(c *gin.Context, config tool.Config, doc_name string, view_type strin
 		render_data = render_data_api.Data
 		og_image = View_w_get_first_image(render_data)
 		if strings.HasPrefix(og_image, "/") {
-			domain := tool.Get_domain(db, true)
-			if domain == "http://" || domain == "https://" {
-				protocol := "http"
-				if c.Request.TLS != nil || strings.EqualFold(c.GetHeader("X-Forwarded-Proto"), "https") {
-					protocol = "https"
-				}
-				domain = protocol + "://" + c.Request.Host
-			}
-			if domain != "" && domain != "http://" && domain != "https://" {
-				og_image = strings.TrimRight(domain, "/") + og_image
-			}
+			og_image = domain + og_image
 		} else if !strings.HasPrefix(og_image, "http://") && !strings.HasPrefix(og_image, "https://") {
 			og_image = ""
 		}
 		length_doc = strconv.Itoa(tool.Get_len(raw_data))
-		description = tool.Get_slice(strings.ReplaceAll(strings.ReplaceAll(raw_data, "\r", ""), "\n", " "), 0, 200)
+		description = tool.Get_slice(Search_plain_text(raw_data), 0, 200)
 	}
 
 	if do_type == "from" {
@@ -238,6 +270,11 @@ func View_w(c *gin.Context, config tool.Config, doc_name string, view_type strin
 	}
 
 	view_count := Document_page_view_read(db, doc_name)
+	language, _ := View_w_language(doc_name)
+	alternate := ""
+	if status == http.StatusOK {
+		alternate = View_w_alternate(db, config, domain, doc_name)
+	}
 
 	out := tool.Get_template(
 		db,
@@ -247,7 +284,9 @@ func View_w(c *gin.Context, config tool.Config, doc_name string, view_type strin
 		[]any{"", last_edit, watch_list, description, view_count},
 		menu,
 		map[string]string{
-			"path":       c.Request.URL.Path,
+			"path":       domain + "/w/" + tool.Url_parser(doc_name),
+			"language":   language,
+			"alternate":  alternate,
 			"length_doc": length_doc,
 			"og_image":   og_image,
 		},

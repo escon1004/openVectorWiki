@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{'language_tag'|load_lang}}">
+<html lang="{% if page_language %}{{page_language}}{% else %}{{'language_tag'|load_lang}}{% endif %}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,7 +12,7 @@
             <meta name="title" content="{{title}} - {{wiki_name}}">
         {% endif %}
         <meta name="keywords" content="{{title}}">
-        <meta name="description" content="{{description_doc}}">
+        {% if description_doc %}<meta name="description" content="{{description_doc}}">{% endif %}
         <link rel="canonical" href="{{user_path}}">
         <link rel="shortcut icon" href="/views/main_css/file/favicon.ico.cache_v1">
         {{main_head|safe}}

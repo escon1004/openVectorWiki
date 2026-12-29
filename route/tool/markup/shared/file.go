@@ -140,8 +140,11 @@ func Namumark_file_html(options Namumark_file_render_options) string {
 		return ""
 	}
 
-	_, style, theme := Namumark_file_options_parse(label, file_name)
+	image_alt, style, theme := Namumark_file_options_parse(label, options.Doc_name)
 	alt := strings.TrimSpace(target)
+	if image_alt == "" {
+		image_alt = alt
+	}
 	if external {
 		if !Namumark_file_theme_visible(theme, options.Darkmode) {
 			return ""
@@ -152,7 +155,7 @@ func Namumark_file_html(options Namumark_file_render_options) string {
 		if !Namumark_external_image_allowed(options.Db, file_name) {
 			return Namumark_html_escape(alt)
 		}
-		image := `<img style="` + Namumark_html_escape(style) + `" alt="` + Namumark_html_escape(alt) + `" src="` + Namumark_html_escape(file_name) + `">`
+		image := `<img style="` + Namumark_html_escape(style) + `" alt="` + Namumark_html_escape(image_alt) + `" src="` + Namumark_html_escape(file_name) + `">`
 		return `<a title="` + Namumark_html_escape(alt) + `" href="` + Namumark_html_escape(file_name) + `">` + image + `</a>`
 	}
 
@@ -196,7 +199,7 @@ func Namumark_file_html(options Namumark_file_render_options) string {
 		}
 		return `<video controls preload="` + preload + `" title="` + Namumark_html_escape(alt) + `" style="` + Namumark_html_escape(style) + `" src="` + Namumark_html_escape(image_url) + `"></video>`
 	}
-	image := `<img style="` + Namumark_html_escape(style) + `" alt="` + Namumark_html_escape(alt) + `" src="` + Namumark_html_escape(image_url) + `">`
+	image := `<img style="` + Namumark_html_escape(style) + `" alt="` + Namumark_html_escape(image_alt) + `" src="` + Namumark_html_escape(image_url) + `">`
 	return `<a title="` + Namumark_html_escape(alt) + `" href="` + Namumark_html_escape(file_url) + `">` + image + `</a>`
 }
 
