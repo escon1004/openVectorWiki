@@ -242,7 +242,7 @@ func Test_qdrant_hybrid_search_live(t *testing.T) {
 	}
 	for _, center := range []string{"성전", "category:중세"} {
 		page := route.View_search_graph(user, nil, center, false, "")
-		if !strings.Contains(page, `href="/w/`+tool.Url_parser(center)+`"`) || !strings.Contains(page, "center="+url.QueryEscape("살라딘")) || strings.Contains(page, "RestrictedDoc") {
+		if !strings.Contains(page, `<a class="opennamu_search_go" href="/w/`+tool.Url_parser(center)+`"`) || !strings.Contains(page, "center="+url.QueryEscape("살라딘")) || strings.Contains(page, "RestrictedDoc") {
 			t.Fatalf("graph around %s is wrong", center)
 		}
 	}

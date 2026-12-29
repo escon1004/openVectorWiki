@@ -814,6 +814,78 @@
     display: none;
 }
 
+.opennamu_graph_panel {
+    position: sticky;
+    z-index: 5;
+    top: 80px;
+    display: flex;
+    justify-content: flex-end;
+    height: 0;
+}
+
+.opennamu_graph_panel > div {
+    position: relative;
+    flex: none;
+    align-self: flex-start;
+    width: 300px;
+    max-width: 100%;
+    padding: 16px;
+    border: 1px solid var(--gw_line, #8886);
+    border-radius: 10px;
+    background: var(--gw_bg, #fff);
+    box-shadow: 0 12px 32px rgb(0 0 0 / .12);
+}
+
+.opennamu_graph_panel img {
+    display: block;
+    width: 100%;
+    height: 150px;
+    margin-bottom: 12px;
+    border-radius: 8px;
+    object-fit: cover;
+}
+
+.opennamu_graph_panel strong {
+    display: block;
+    padding-right: 32px;
+    font-size: 18px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.opennamu_graph_panel p {
+    display: -webkit-box;
+    margin: 6px 0 0;
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 1.65;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+}
+
+.opennamu_main .opennamu_graph_panel .opennamu_search_go {
+    display: block;
+    margin-top: 14px;
+    text-align: center;
+}
+
+.opennamu_main .opennamu_graph_panel button {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 34px;
+    height: 34px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--gw_bg, #fff);
+    color: var(--gw_ink, #222);
+    font-size: 20px;
+    line-height: 1;
+}
+
 .opennamu_graph_button {
     position: sticky;
     bottom: 16px;
@@ -848,6 +920,11 @@
 .opennamu_graph_view svg {
     touch-action: pan-y;
     user-select: none;
+}
+
+.opennamu_graph_view .opennamu_graph_wait {
+    cursor: progress;
+    opacity: .6;
 }
 
 .opennamu_graph_view .opennamu_graph_zoom {
@@ -908,6 +985,10 @@
     paint-order: stroke;
 }
 
+.opennamu_graph_view .opennamu_graph_name:hover {
+    text-decoration: underline;
+}
+
 .opennamu_graph_label_name {
     fill: #fff;
     font-size: 16px;
@@ -933,6 +1014,38 @@
 
     .opennamu_graph_view .opennamu_graph_wide + .opennamu_graph_tall {
         display: block;
+    }
+
+    .opennamu_graph_panel {
+        position: fixed;
+        z-index: 55;
+        top: auto;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        height: auto;
+    }
+
+    .opennamu_graph_panel > div {
+        width: 100%;
+        padding: 14px 20px 20px;
+        border-width: 1px 0 0;
+        border-radius: 14px 14px 0 0;
+    }
+
+    .opennamu_graph_panel img {
+        float: left;
+        width: 96px;
+        height: 72px;
+        margin: 0 14px 8px 0;
+    }
+
+    .opennamu_graph_panel p {
+        -webkit-line-clamp: 3;
+    }
+
+    .opennamu_main .opennamu_graph_panel .opennamu_search_go {
+        clear: both;
     }
 
     .opennamu_graph_tool form {

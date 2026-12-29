@@ -1,8 +1,10 @@
 package route
 
 import (
+	"database/sql"
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 
 	"opennamu/route/tool"
@@ -57,14 +59,14 @@ func Search_graph_svg(graph Search_graph, name string, by_image bool, view strin
 	}
 	for index, node := range graph.Node_list {
 		node_url := node.Url
-		if !node.Center && node.Kind != "word" {
-			center := node.Name
-			if node.Kind == "category" {
-				center = "category:" + center
-			}
-			node_url = Search_graph_url(nil, center, by_image, view)
+		node_name := node.Name
+		if node.Kind != "document" {
+			node_name = node.Kind + ":" + node_name
 		}
-		fmt.Fprintf(&out, `<a href="%s" data-x="%.1f" data-y="%.1f" data-radius="%.1f"><title>%s</title>`, tool.HTML_escape(node_url), node.X, node.Y, node.Radius, tool.HTML_escape(node.Name))
+		if !node.Center && node.Kind != "word" {
+			node_url = Search_graph_url(nil, node_name, by_image, view)
+		}
+		fmt.Fprintf(&out, `<a href="%s" data-name="%s" data-url="%s" data-x="%.1f" data-y="%.1f" data-radius="%.1f"><title>%s</title>`, tool.HTML_escape(node_url), tool.HTML_escape(node_name), tool.HTML_escape(node.Url), node.X, node.Y, node.Radius, tool.HTML_escape(node.Name))
 		label := tool.HTML_escape(Search_graph_name(node.Name))
 		if node.Kind == "document" {
 			color := "opennamu_graph_color_none"
@@ -101,6 +103,23 @@ func Search_graph_svg(graph Search_graph, name string, by_image bool, view strin
 	}
 	out.WriteString(`</svg>`)
 	return out.String()
+}
+
+func Search_graph_panel_html(db *sql.DB, graph Search_graph) string {
+	index := slices.IndexFunc(graph.Node_list, func(node Search_graph_node) bool { return node.Center })
+	if index < 0 {
+		return ""
+	}
+	node := graph.Node_list[index]
+	data_html := `<div class="opennamu_graph_panel"><div><button type="button" aria-label="` + tool.Get_language(db, "close", true) + `">×</button>`
+	if node.Image != "" {
+		data_html += `<img src="` + Search_thumbnail_url(node.Image, 512) + `" alt="">`
+	}
+	data_html += `<strong>` + tool.HTML_escape(node.Name) + `</strong>`
+	if node.Kind == "document" {
+		data_html += `<p>` + Search_result_snippet(Search_data_map(db, []string{node.Name})[node.Name], "") + `</p>`
+	}
+	return data_html + `<a class="opennamu_search_go" href="` + tool.HTML_escape(node.Url) + `">` + tool.Get_language(db, "go_document", true) + `</a></div></div>`
 }
 
 func View_search_graph(config tool.Config, node_list []string, center string, by_image bool, view string) string {
@@ -176,7 +195,7 @@ func View_search_graph(config tool.Config, node_list []string, center string, by
 	data_html += `</nav></div></div>`
 
 	if ok && len(graph.Node_list) > len(word_list) {
-		data_html += `<div class="opennamu_graph_view">`
+		data_html += `<div class="opennamu_graph_view">` + Search_graph_panel_html(db, graph)
 		if view != "tall" {
 			data_html += Search_graph_svg(Search_graph_layout_cached(graph, search_graph_width, search_graph_height), "wide", by_image, view)
 		}
