@@ -964,6 +964,8 @@
     "setting_top_menu_authority": "Top menu setting authority",
     "setting_phrase_authority": "Phrase setting authority",
     "setting_external_authority": "External integration setting authority",
+    "go_document": "Go to document",
+    "robot_add": "Lines added to the default",
     "setting_robot_authority": "robots.txt setting authority",
     "setting_sitemap_authority": "Sitemap setting authority",
     "setting_404_authority": "404 page setting authority",

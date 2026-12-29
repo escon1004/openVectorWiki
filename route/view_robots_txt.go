@@ -31,6 +31,9 @@ func View_robots_txt(config tool.Config, request_host string) string {
 	data.WriteString("Allow: /views/\n")
 	data.WriteString("Allow: /sitemap.xml$\n")
 	data.WriteString("Allow: /sitemap_*.xml$")
+	if add := strings.TrimSpace(strings.ReplaceAll(Setting_value(db, "robot_add", "", ""), "\r", "")); add != "" {
+		data.WriteString("\n" + add)
+	}
 	if _, err := os.Stat("sitemap.xml"); err == nil {
 		data.WriteString("\nSitemap: " + domain + "/sitemap.xml")
 	}

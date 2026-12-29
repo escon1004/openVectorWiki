@@ -71,7 +71,7 @@ func Register_search_routes(r *gin.Engine) {
 	})
 
 	r.GET("/search_graph", func(c *gin.Context) {
-		route_data := route.View_search_graph(Make_route_config(c), c.QueryArray("node"), c.Query("by") == "image", c.Query("view"))
+		route_data := route.View_search_graph(Make_route_config(c), c.QueryArray("node"), c.Query("center"), c.Query("by") == "image", c.Query("view"))
 		Write_data(c, http.StatusOK, "text/html; charset=utf-8", []byte(route_data))
 	})
 

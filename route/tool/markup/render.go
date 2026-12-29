@@ -289,6 +289,7 @@ func Resolve_macromark_include(db *sql.DB, doc_name string, requester string, ta
 	for key, value := range parameters {
 		child_parameter[key] = value
 	}
+	child_parameter[shared.Namumark_page_name_key] = doc_name
 	child_parameter[macro.Macromark_include_state_key] = &macro.Macromark_include_state{
 		Requester: requester,
 		Depth:     depth + 1,

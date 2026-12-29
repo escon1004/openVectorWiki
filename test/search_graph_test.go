@@ -48,4 +48,19 @@ func Test_search_graph_layout(t *testing.T) {
 	if graph.Node_list[0].X != 0 {
 		t.Fatal("layout changes its input")
 	}
+
+	cached := route.Search_graph_layout_cached(graph, 1360, 860)
+	if fmt.Sprint(cached) != fmt.Sprint(result) {
+		t.Fatal("cached layout is different")
+	}
+	if again := route.Search_graph_layout_cached(graph, 1360, 860); &again.Node_list[0] != &cached.Node_list[0] {
+		t.Fatal("the same graph is calculated again")
+	}
+	graph.Node_list[0].Name = "바뀐 제목"
+	if changed := route.Search_graph_layout_cached(graph, 1360, 860); changed.Node_list[0].Name != "바뀐 제목" {
+		t.Fatal("a changed graph uses an old layout")
+	}
+	if tall := route.Search_graph_layout_cached(graph, 470, 1320); tall.Width > 600 {
+		t.Fatal("another size uses the same layout")
+	}
 }

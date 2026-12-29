@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"opennamu/route/tool"
@@ -94,6 +95,10 @@ func Search_image_url(db *sql.DB, title string) string {
 	revision := "1"
 	tool.Query_row_DB(db, "select id from history where title = ? order by date desc limit 1", []any{&revision}, title)
 	return "/image/" + tool.Url_parser(storage_name) + ".cache_v" + tool.Url_parser(revision)
+}
+
+func Search_thumbnail_url(image_url string, size int) string {
+	return strings.Replace(image_url, "/image/", "/thumbnail/"+strconv.Itoa(size)+"/", 1)
 }
 
 func Search_data_map(db *sql.DB, title_list []string) map[string]string {

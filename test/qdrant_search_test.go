@@ -9,6 +9,7 @@ import (
 	"image/png"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"sync/atomic"
@@ -219,7 +220,7 @@ func Test_qdrant_hybrid_search_live(t *testing.T) {
 		}
 	}
 	page = route.View_search_image(user, "성.png", "중세 전쟁")
-	if !strings.Contains(page, "opennamu_search_view") || !strings.Contains(page, "/w/"+tool.Url_parser("성전")) || !strings.Contains(page, "십자군을 이끄는 전략 게임") {
+	if !strings.Contains(page, "opennamu_search_view") || !strings.Contains(page, "opennamu_search_go") || !strings.Contains(page, "/w/"+tool.Url_parser("성전")) || !strings.Contains(page, "십자군을 이끄는 전략 게임") {
 		t.Fatal("image view does not show its document")
 	}
 	if page := route.View_search_image(user, "비밀.png", ""); strings.Contains(page, "RestrictedDoc") || strings.Contains(page, "예루살렘") {
@@ -230,14 +231,23 @@ func Test_qdrant_hybrid_search_live(t *testing.T) {
 	}
 	for _, by_image := range []bool{false, true} {
 		for _, word_list := range [][]string{{}, {"중세 전쟁", "<b>"}} {
-			page := route.View_search_graph(user, word_list, by_image, "")
-			if !strings.Contains(page, "<svg") || !strings.Contains(page, "/w/"+tool.Url_parser("성전")) {
+			page := route.View_search_graph(user, word_list, "", by_image, "")
+			if !strings.Contains(page, `<svg class="opennamu_graph_`) || !strings.Contains(page, "center="+url.QueryEscape("성전")) {
 				t.Fatalf("graph %v, image %v does not show the document", word_list, by_image)
 			}
 			if strings.Contains(page, "RestrictedDoc") || strings.Contains(page, tool.Url_parser("비밀.png")) || strings.Contains(page, "<b>") {
 				t.Fatalf("graph %v, image %v shows restricted or raw text", word_list, by_image)
 			}
 		}
+	}
+	for _, center := range []string{"성전", "category:중세"} {
+		page := route.View_search_graph(user, nil, center, false, "")
+		if !strings.Contains(page, `href="/w/`+tool.Url_parser(center)+`"`) || !strings.Contains(page, "center="+url.QueryEscape("살라딘")) || strings.Contains(page, "RestrictedDoc") {
+			t.Fatalf("graph around %s is wrong", center)
+		}
+	}
+	if page := route.View_search_graph(user, nil, "RestrictedDoc", false, ""); strings.Contains(page, `<svg class="opennamu_graph_`) {
+		t.Fatal("graph opens around a restricted document")
 	}
 	exec("delete from back where title = 'category:중세'")
 	exec("update data set data = '십자군을 이끄는 전략 게임' where title = '성전'")

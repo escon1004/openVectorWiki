@@ -24,6 +24,15 @@ func View_w_get_first_image(data string) string {
 	return tool.HTML_unescape(match[1])
 }
 
+func View_w_lazy_image(data string) string {
+	const image_tag = "<img style="
+	first, rest, found := strings.Cut(data, image_tag)
+	if !found {
+		return data
+	}
+	return first + image_tag + strings.ReplaceAll(rest, image_tag, `<img loading="lazy" style=`)
+}
+
 func View_w_language(doc_name string) (string, string) {
 	for _, language := range []string{"en", "ja", "ko"} {
 		if base_name, found := strings.CutPrefix(doc_name, language+"/"); found && base_name != "" {
@@ -111,7 +120,7 @@ func View_w(c *gin.Context, config tool.Config, doc_name string, view_type strin
 		if render_err != nil {
 			return tool.Get_error_page(db, config, "error"), http.StatusInternalServerError
 		}
-		render_data = render_data_api.Data
+		render_data = View_w_lazy_image(render_data_api.Data)
 		og_image = View_w_get_first_image(render_data)
 		if strings.HasPrefix(og_image, "/") {
 			og_image = domain + og_image

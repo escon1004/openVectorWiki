@@ -43,7 +43,7 @@ func Namu_ast_category_heading_tail(blocks []namu_node) bool {
 	return true
 }
 
-const namu_ast_page_name_key = "__opennamu_page_name"
+const namu_ast_page_name_key = shared.Namumark_page_name_key
 
 var namu_ast_internal_marker_remover = strings.NewReplacer(
 	"\x00", "",

@@ -950,6 +950,8 @@
     "setting_top_menu_authority": "トップメニュー設定権限",
     "setting_phrase_authority": "文言設定権限",
     "setting_external_authority": "外部連携設定権限",
+    "go_document": "文書へ移動",
+    "robot_add": "既定の内容に追加する行",
     "setting_robot_authority": "robots.txt設定権限",
     "setting_sitemap_authority": "サイトマップ設定権限",
     "setting_404_authority": "404ページ設定権限",

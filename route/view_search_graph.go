@@ -8,8 +8,11 @@ import (
 	"opennamu/route/tool"
 )
 
-func Search_graph_url(word_list []string, by_image bool, view string) string {
+func Search_graph_url(word_list []string, center string, by_image bool, view string) string {
 	query := url.Values{"node": word_list}
+	if center != "" {
+		query.Set("center", center)
+	}
 	if by_image {
 		query.Set("by", "image")
 	}
@@ -36,40 +39,51 @@ func Search_graph_name(name string) string {
 	return name
 }
 
-func Search_graph_svg(graph Search_graph, name string) string {
+func Search_graph_svg(graph Search_graph, name string, by_image bool, view string) string {
 	var out strings.Builder
 	fmt.Fprintf(&out, `<svg class="opennamu_graph_%s" viewBox="%.0f %.0f %.0f %.0f" style="--graph_width:%.0fpx" role="group">`, name, graph.Left, graph.Top, graph.Width, graph.Height, graph.Width)
 	for _, edge := range graph.Edge_list {
 		from, to := graph.Node_list[edge.From], graph.Node_list[edge.To]
 		class := "opennamu_graph_line"
 		width := 1 + 4*edge.Weight
-		switch from.Kind {
-		case "category":
+		switch {
+		case from.Center || from.Kind == "word":
+			class = "opennamu_graph_word"
+		case from.Kind == "category":
 			class = fmt.Sprintf("opennamu_graph_color_%d", from.Color%8)
 			width = 2
-		case "word":
-			class = "opennamu_graph_word"
 		}
-		fmt.Fprintf(&out, `<line class="%s" x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke-width="%.1f"/>`, class, from.X, from.Y, to.X, to.Y, width)
+		fmt.Fprintf(&out, `<line class="%s" data-from="%d" data-to="%d" x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke-width="%.1f"/>`, class, edge.From, edge.To, from.X, from.Y, to.X, to.Y, width)
 	}
 	for index, node := range graph.Node_list {
-		fmt.Fprintf(&out, `<a href="%s"><title>%s</title>`, tool.HTML_escape(node.Url), tool.HTML_escape(node.Name))
+		node_url := node.Url
+		if !node.Center && node.Kind != "word" {
+			center := node.Name
+			if node.Kind == "category" {
+				center = "category:" + center
+			}
+			node_url = Search_graph_url(nil, center, by_image, view)
+		}
+		fmt.Fprintf(&out, `<a href="%s" data-x="%.1f" data-y="%.1f" data-radius="%.1f"><title>%s</title>`, tool.HTML_escape(node_url), node.X, node.Y, node.Radius, tool.HTML_escape(node.Name))
 		label := tool.HTML_escape(Search_graph_name(node.Name))
 		if node.Kind == "document" {
 			color := "opennamu_graph_color_none"
 			if node.Color >= 0 {
 				color = fmt.Sprintf("opennamu_graph_color_%d", node.Color%8)
 			}
+			if node.Center {
+				color = "opennamu_graph_word"
+			}
 			fmt.Fprintf(&out, `<circle class="opennamu_graph_ring %s" cx="%.1f" cy="%.1f" r="%.1f"/>`, color, node.X, node.Y, node.Radius+2)
 			if node.Image != "" {
 				fmt.Fprintf(&out, `<clipPath id="opennamu_graph_%s_%d"><circle cx="%.1f" cy="%.1f" r="%.1f"/></clipPath>`, name, index, node.X, node.Y, node.Radius)
-				fmt.Fprintf(&out, `<image href="%s" x="%.1f" y="%.1f" width="%.1f" height="%.1f" preserveAspectRatio="xMidYMid slice" clip-path="url(#opennamu_graph_%s_%d)"/>`, node.Image, node.X-node.Radius, node.Y-node.Radius, node.Radius*2, node.Radius*2, name, index)
+				fmt.Fprintf(&out, `<image href="%s" x="%.1f" y="%.1f" width="%.1f" height="%.1f" preserveAspectRatio="xMidYMid slice" clip-path="url(#opennamu_graph_%s_%d)"/>`, Search_thumbnail_url(node.Image, 256), node.X-node.Radius, node.Y-node.Radius, node.Radius*2, node.Radius*2, name, index)
 			}
 			fmt.Fprintf(&out, `<text class="opennamu_graph_name" x="%.1f" y="%.1f">%s</text>`, node.X, node.Y+node.Radius+18, label)
 		} else {
 			color := "opennamu_graph_word"
 			height := 46.0
-			if node.Kind == "category" {
+			if node.Kind == "category" && !node.Center {
 				color = fmt.Sprintf("opennamu_graph_color_%d", node.Color%8)
 				height = 36
 			}
@@ -89,7 +103,7 @@ func Search_graph_svg(graph Search_graph, name string) string {
 	return out.String()
 }
 
-func View_search_graph(config tool.Config, node_list []string, by_image bool, view string) string {
+func View_search_graph(config tool.Config, node_list []string, center string, by_image bool, view string) string {
 	db := tool.DB_connect()
 	defer tool.DB_close(db)
 
@@ -103,12 +117,17 @@ func View_search_graph(config tool.Config, node_list []string, by_image bool, vi
 			word_list = append(word_list, word)
 		}
 	}
-	graph, ok := Api_search_graph(config, word_list, by_image)
+	if len(word_list) > 0 {
+		center = ""
+	}
+	graph, ok := Api_search_graph(config, word_list, center, by_image)
 
 	data_html := `<div class="opennamu_search opennamu_search_type_image opennamu_graph">`
-	keyword := ""
+	keyword := strings.TrimPrefix(center, "category:")
 	if len(word_list) > 0 {
 		keyword = word_list[0]
+	}
+	if keyword != "" {
 		data_html += Search_tab_html(db, keyword, "graph")
 	}
 
@@ -126,7 +145,10 @@ func View_search_graph(config tool.Config, node_list []string, by_image bool, vi
 	data_html += `<input type="search" name="node" maxlength="100" placeholder="` + label + `" aria-label="` + label + `"><button type="submit">` + tool.Get_language(db, "add", true) + `</button></form>`
 	for index, word := range word_list {
 		rest_list := append(append([]string{}, word_list[:index]...), word_list[index+1:]...)
-		data_html += `<a class="opennamu_graph_chip" href="` + tool.HTML_escape(Search_graph_url(rest_list, by_image, view)) + `">` + tool.HTML_escape(word) + ` <span aria-label="` + tool.Get_language(db, "delete", true) + `">×</span></a>`
+		data_html += `<a class="opennamu_graph_chip" href="` + tool.HTML_escape(Search_graph_url(rest_list, "", by_image, view)) + `">` + tool.HTML_escape(word) + ` <span aria-label="` + tool.Get_language(db, "delete", true) + `">×</span></a>`
+	}
+	if center != "" {
+		data_html += `<a class="opennamu_graph_chip" href="` + tool.HTML_escape(Search_graph_url(nil, "", by_image, view)) + `">` + tool.HTML_escape(keyword) + ` <span aria-label="` + tool.Get_language(db, "delete", true) + `">×</span></a>`
 	}
 	data_html += `<div class="opennamu_graph_option"><nav>`
 	for _, item := range []struct {
@@ -137,7 +159,7 @@ func View_search_graph(config tool.Config, node_list []string, by_image bool, vi
 		if item.by_image == by_image {
 			current = ` aria-current="page"`
 		}
-		data_html += `<a href="` + tool.HTML_escape(Search_graph_url(word_list, item.by_image, view)) + `"` + current + `>` + tool.Get_language(db, item.name, true) + `</a>`
+		data_html += `<a href="` + tool.HTML_escape(Search_graph_url(word_list, center, item.by_image, view)) + `"` + current + `>` + tool.Get_language(db, item.name, true) + `</a>`
 	}
 	data_html += `</nav><nav`
 	if view == "" {
@@ -149,17 +171,17 @@ func View_search_graph(config tool.Config, node_list []string, by_image bool, vi
 		if name == view {
 			current = ` aria-current="page"`
 		}
-		data_html += `<a href="` + tool.HTML_escape(Search_graph_url(word_list, by_image, name)) + `"` + current + `>` + tool.Get_language(db, "graph_"+name, true) + `</a>`
+		data_html += `<a href="` + tool.HTML_escape(Search_graph_url(word_list, center, by_image, name)) + `"` + current + `>` + tool.Get_language(db, "graph_"+name, true) + `</a>`
 	}
 	data_html += `</nav></div></div>`
 
 	if ok && len(graph.Node_list) > len(word_list) {
 		data_html += `<div class="opennamu_graph_view">`
 		if view != "tall" {
-			data_html += Search_graph_svg(Search_graph_layout(graph, search_graph_width, search_graph_height), "wide")
+			data_html += Search_graph_svg(Search_graph_layout_cached(graph, search_graph_width, search_graph_height), "wide", by_image, view)
 		}
 		if view != "wide" {
-			data_html += Search_graph_svg(Search_graph_layout(graph, search_graph_tall_width, 240+36*float64(len(graph.Node_list))), "tall")
+			data_html += Search_graph_svg(Search_graph_layout_cached(graph, search_graph_tall_width, 240+36*float64(len(graph.Node_list))), "tall", by_image, view)
 		}
 		data_html += `<div class="opennamu_graph_button"><button type="button" value="1.4" aria-label="` + tool.Get_language(db, "graph_zoom_in", true) + `">+</button><button type="button" value="0.7143" aria-label="` + tool.Get_language(db, "graph_zoom_out", true) + `">−</button></div>`
 		data_html += `</div><script defer src="/views/main_css/js/func/graph.js` + tool.Cache_v() + `"></script>`

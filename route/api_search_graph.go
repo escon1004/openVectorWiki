@@ -2,22 +2,30 @@ package route
 
 import (
 	"cmp"
+	"fmt"
+	"maps"
 	"math"
 	"math/rand"
 	"slices"
 	"strings"
+	"sync"
 
 	"opennamu/route/tool"
 )
 
 const (
-	search_graph_word_count     = 5
-	search_graph_document_count = 48
-	search_graph_word_document  = 12
-	search_graph_width          = 1360.0
-	search_graph_height         = 860.0
-	search_graph_tall_width     = 470.0
+	search_graph_cache_size      = 200
+	search_graph_word_count      = 5
+	search_graph_document_count  = 48
+	search_graph_word_document   = 12
+	search_graph_center_document = 16
+	search_graph_width           = 1360.0
+	search_graph_height          = 860.0
+	search_graph_tall_width      = 470.0
 )
+
+var search_graph_cache_lock sync.Mutex
+var search_graph_cache = map[string]Search_graph{}
 
 type Search_graph_node struct {
 	Kind   string
@@ -25,6 +33,7 @@ type Search_graph_node struct {
 	Url    string
 	Image  string
 	Color  int
+	Center bool
 	Radius float64
 	X      float64
 	Y      float64
@@ -91,6 +100,22 @@ func Search_graph_category_map(document_list []*tool.Qdrant_graph_document, hidd
 	return category_map, category_list
 }
 
+func Search_graph_layout_cached(graph Search_graph, width float64, height float64) Search_graph {
+	key := fmt.Sprintf("%#v %v %v %v", graph.Node_list, graph.Edge_list, width, height)
+
+	search_graph_cache_lock.Lock()
+	defer search_graph_cache_lock.Unlock()
+	if result, exists := search_graph_cache[key]; exists {
+		return result
+	}
+	result := Search_graph_layout(graph, width, height)
+	if len(search_graph_cache) >= search_graph_cache_size {
+		clear(search_graph_cache)
+	}
+	search_graph_cache[key] = result
+	return result
+}
+
 func Search_graph_layout(graph Search_graph, width float64, height float64) Search_graph {
 	node_list := slices.Clone(graph.Node_list)
 	edge_list := graph.Edge_list
@@ -142,6 +167,9 @@ func Search_graph_layout(graph Search_graph, width float64, height float64) Sear
 				scale := min(size, limit) / size
 				x[index] = min(max(x[index]+move_x[index]*scale, -width/2+60), width/2-60)
 				y[index] = min(max(y[index]+move_y[index]*scale, -height/2+48), height/2-62)
+				if node_list[index].Center {
+					x[index], y[index] = 0, 0
+				}
 			}
 			if step < step_count/2 {
 				continue
@@ -206,7 +234,7 @@ func Search_graph_layout(graph Search_graph, width float64, height float64) Sear
 	return graph
 }
 
-func Api_search_graph(config tool.Config, word_list []string, by_image bool) (Search_graph, bool) {
+func Api_search_graph(config tool.Config, word_list []string, center string, by_image bool) (Search_graph, bool) {
 	db := tool.DB_connect()
 	defer tool.DB_close(db)
 
@@ -227,6 +255,12 @@ func Api_search_graph(config tool.Config, word_list []string, by_image bool) (Se
 		}
 		return document
 	}
+
+	title_list := []string{}
+	for title, document := range document_map {
+		title_list = append(title_list, title, document.Image)
+	}
+	tool.DB_view_acl_preload(db, title_list)
 
 	hidden_list := []string{}
 	for _, name := range strings.Split(tool.Get_setting_value_exact(db, "graph_category_hide", "", ""), ",") {
@@ -271,7 +305,45 @@ func Api_search_graph(config tool.Config, word_list []string, by_image bool) (Se
 		word_link_list = append(word_link_list, link_map)
 	}
 
-	if len(word_list) == 0 {
+	center_category, by_category := strings.CutPrefix(center, "category:")
+	center_link_map := map[string]float64{}
+	if center != "" {
+		similarity_map := map[string]float64{}
+		center_document := usable(center)
+		if center_document != nil {
+			add(center_document)
+			radius_map[center] = 46
+		}
+		for title, document := range document_map {
+			if by_category && slices.Contains(document.Category_list, center_category) {
+				similarity_map[title] = 0
+			} else if center_document != nil && title != center {
+				similarity_map[title] = tool.Qdrant_vector_similarity(center_document.Text_vector, document.Text_vector)
+				if by_image {
+					similarity_map[title] = tool.Qdrant_vector_similarity(center_document.Image_vector, document.Image_vector)
+				}
+			}
+		}
+		near_list := slices.SortedFunc(maps.Keys(similarity_map), func(left string, right string) int {
+			return cmp.Or(cmp.Compare(similarity_map[right], similarity_map[left]), cmp.Compare(left, right))
+		})
+		for _, title := range near_list {
+			if len(center_link_map) >= search_graph_center_document {
+				break
+			}
+			if document := usable(title); document != nil {
+				weight := 0.5
+				if !by_category {
+					weight = 1 - float64(len(center_link_map))/search_graph_center_document
+				}
+				center_link_map[title] = weight
+				add(document)
+				radius_map[title] = 24 + 14*weight
+			}
+		}
+	}
+
+	if len(word_list) == 0 && center == "" {
 		all_list := []*tool.Qdrant_graph_document{}
 		for _, document := range document_map {
 			all_list = append(all_list, document)
@@ -314,6 +386,7 @@ func Api_search_graph(config tool.Config, word_list []string, by_image bool) (Se
 			Url:    "/w/" + tool.Url_parser(document.Title),
 			Image:  image_url,
 			Color:  slices.Index(category_list, category_map[document.Title]),
+			Center: document.Title == center,
 			Radius: radius_map[document.Title],
 		})
 	}
@@ -335,6 +408,15 @@ func Api_search_graph(config tool.Config, word_list []string, by_image bool) (Se
 	}
 
 	pair_map := map[[2]int]bool{}
+	center_position := 0
+	if by_category && len(center_link_map) > 0 {
+		center_position = len(graph.Node_list)
+		graph.Node_list = append(graph.Node_list, Search_graph_node{Kind: "category", Name: center_category, Url: "/w/" + tool.Url_parser(center), Color: len(category_list), Center: true, Radius: 40})
+	}
+	for title, weight := range center_link_map {
+		pair_map[[2]int{center_position, index_map[title]}] = true
+		graph.Edge_list = append(graph.Edge_list, Search_graph_edge{From: center_position, To: index_map[title], Weight: 0.4 + 0.6*weight})
+	}
 	for left, document := range document_list {
 		best := -1
 		best_similarity := 0.0
@@ -354,7 +436,7 @@ func Api_search_graph(config tool.Config, word_list []string, by_image bool) (Se
 		pair := [2]int{min(left, best), max(left, best)}
 		if best >= 0 && !pair_map[pair] {
 			pair_map[pair] = true
-			graph.Edge_list = append(graph.Edge_list, Search_graph_edge{From: pair[0], To: pair[1], Weight: min(best_similarity, 1) * 0.6})
+			graph.Edge_list = append(graph.Edge_list, Search_graph_edge{From: pair[0], To: pair[1], Weight: math.Round(min(best_similarity, 1)*600) / 1000})
 		}
 	}
 	slices.SortFunc(graph.Edge_list, func(left Search_graph_edge, right Search_graph_edge) int {

@@ -1586,7 +1586,7 @@ func Macromark_render_file(class *macromark, macro_name string, macro_data strin
 	}
 	file_html := shared.Namumark_file_html(shared.Namumark_file_render_options{
 		Db:       class.db,
-		Doc_name: class.data["doc_name"],
+		Doc_name: class.Macromark_page_name(),
 		Target:   arguments.positional[0],
 		Label:    arguments.attributes["label"],
 		VideoSet: class.Get_render_setting("main_css_video_set"),
@@ -1624,7 +1624,7 @@ func Macromark_render_file_media(class *macromark, macro_name string, macro_data
 
 	file_html := shared.Namumark_file_html(shared.Namumark_file_render_options{
 		Db:       class.db,
-		Doc_name: class.data["doc_name"],
+		Doc_name: class.Macromark_page_name(),
 		Target:   "file:" + file_name,
 		Label:    arguments.attributes["label"],
 		VideoSet: class.Get_render_setting("main_css_video_set"),
@@ -1712,6 +1712,13 @@ func Macromark_render_conditional(class *macromark, _ string, macro_data string,
 func (class *macromark) Macromark_is_dark_mode() bool {
 	darkmode := class.Get_render_setting("main_css_darkmode")
 	return darkmode == "1"
+}
+
+func (class *macromark) Macromark_page_name() string {
+	if page_name, ok := class.parameter[shared.Namumark_page_name_key].(string); ok && page_name != "" {
+		return page_name
+	}
+	return class.data["doc_name"]
 }
 
 func Macromark_render_include(class *macromark, _ string, macro_data string, m_string string) {

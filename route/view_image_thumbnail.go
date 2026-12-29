@@ -5,8 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"image/color"
 	_ "image/gif"
-	_ "image/jpeg"
+	"image/jpeg"
 	"image/png"
 	"io"
 	"net/http"
@@ -15,6 +16,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 
 	"opennamu/route/tool"
 
@@ -23,6 +25,8 @@ import (
 
 const thumbnail_max_size = 1024
 const thumbnail_max_pixels = int64(25_000_000)
+
+var thumbnail_lock sync.Mutex
 
 func View_image_thumbnail(c *gin.Context) {
 	db := tool.DB_connect()
@@ -142,7 +146,14 @@ func View_image_thumbnail(c *gin.Context) {
 	if cache_version := view_image_file_cache_regex.FindString(raw_file_name); cache_version != "" {
 		cache_key = cache_version
 	}
-	cache_path := filepath.Join(cache_dir, fmt.Sprintf("%d_%s_%s.png", size, cache_key, file_name))
+	cache_path := filepath.Join(cache_dir, fmt.Sprintf("%d_%s_%s.thumbnail", size, cache_key, file_name))
+	if _, err := os.Stat(cache_path); err == nil {
+		Write_thumbnail_file(c, cache_path, view_image_file_cache_regex.MatchString(raw_file_name))
+		return
+	}
+
+	thumbnail_lock.Lock()
+	defer thumbnail_lock.Unlock()
 	if _, err := os.Stat(cache_path); err == nil {
 		Write_thumbnail_file(c, cache_path, view_image_file_cache_regex.MatchString(raw_file_name))
 		return
@@ -150,14 +161,10 @@ func View_image_thumbnail(c *gin.Context) {
 
 	image_config, _, err := image.DecodeConfig(source_file)
 	if err != nil {
-		c.String(http.StatusUnsupportedMediaType, "")
+		Redirect_image_original(c, raw_file_name)
 		return
 	}
-	if image_config.Width <= 0 || image_config.Height <= 0 || int64(image_config.Width)*int64(image_config.Height) > thumbnail_max_pixels {
-		c.String(http.StatusRequestEntityTooLarge, "")
-		return
-	}
-	if image_config.Width <= size && image_config.Height <= size {
+	if int64(image_config.Width)*int64(image_config.Height) > thumbnail_max_pixels || (image_config.Width <= size && image_config.Height <= size) {
 		Redirect_image_original(c, raw_file_name)
 		return
 	}
@@ -167,7 +174,7 @@ func View_image_thumbnail(c *gin.Context) {
 	}
 	source, _, err := image.Decode(source_file)
 	if err != nil {
-		c.String(http.StatusUnsupportedMediaType, "")
+		Redirect_image_original(c, raw_file_name)
 		return
 	}
 
@@ -178,14 +185,19 @@ func View_image_thumbnail(c *gin.Context) {
 		return
 	}
 
-	temporary_file, err := os.CreateTemp(cache_dir, ".thumbnail-*.png")
+	temporary_file, err := os.CreateTemp(cache_dir, ".thumbnail-*")
 	if err != nil {
 		c.String(http.StatusInternalServerError, "cache error")
 		return
 	}
 	temporary_path := temporary_file.Name()
 	defer os.Remove(temporary_path)
-	if err := png.Encode(temporary_file, thumbnail); err != nil {
+	if thumbnail.Opaque() {
+		err = jpeg.Encode(temporary_file, thumbnail, &jpeg.Options{Quality: 82})
+	} else {
+		err = png.Encode(temporary_file, thumbnail)
+	}
+	if err != nil {
 		_ = temporary_file.Close()
 		c.String(http.StatusInternalServerError, "thumbnail error")
 		return
@@ -220,21 +232,33 @@ func Thumbnail_size(width int, height int, size int) (int, int) {
 	return result_width, size
 }
 
-func Resize_image(source image.Image, width int, height int) image.Image {
+func Resize_image(source image.Image, width int, height int) *image.RGBA {
 	output := image.NewRGBA(image.Rect(0, 0, width, height))
 	bound := source.Bounds()
 	for y := 0; y < height; y++ {
-		source_y := bound.Min.Y + y*bound.Dy()/height
+		top := bound.Min.Y + y*bound.Dy()/height
+		bottom := max(top+1, bound.Min.Y+(y+1)*bound.Dy()/height)
 		for x := 0; x < width; x++ {
-			source_x := bound.Min.X + x*bound.Dx()/width
-			output.Set(x, y, source.At(source_x, source_y))
+			left := bound.Min.X + x*bound.Dx()/width
+			right := max(left+1, bound.Min.X+(x+1)*bound.Dx()/width)
+			sum := [4]uint64{}
+			for source_y := top; source_y < bottom; source_y++ {
+				for source_x := left; source_x < right; source_x++ {
+					red, green, blue, alpha := source.At(source_x, source_y).RGBA()
+					sum[0] += uint64(red)
+					sum[1] += uint64(green)
+					sum[2] += uint64(blue)
+					sum[3] += uint64(alpha)
+				}
+			}
+			count := uint64((bottom-top)*(right-left)) * 257
+			output.SetRGBA(x, y, color.RGBA{uint8(sum[0] / count), uint8(sum[1] / count), uint8(sum[2] / count), uint8(sum[3] / count)})
 		}
 	}
 	return output
 }
 
 func Write_thumbnail_file(c *gin.Context, file_path string, immutable bool) {
-	c.Header("Content-Type", "image/png")
 	if immutable {
 		c.Header("Cache-Control", "private, max-age=31536000, immutable")
 	} else {

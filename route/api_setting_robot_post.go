@@ -16,6 +16,7 @@ func Api_setting_robot_post(config tool.Config, form map[string]string) *tool.Ap
 	if err := tool.DB_transaction(db, func(tx *sql.Tx) error {
 		Setting_save_value(tx, "robot", "", Setting_form_value(form, "content", ""))
 		Setting_save_value(tx, "robot_default", "", Setting_form_value(form, "default", ""))
+		Setting_save_value(tx, "robot_add", "", Setting_form_value(form, "add", ""))
 		tool.Do_insert_auth_history(tx, config.IP, "edit_set (robot)")
 		return nil
 	}); err != nil {

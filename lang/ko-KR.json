@@ -963,6 +963,8 @@
     "setting_top_menu_authority": "상단 메뉴 설정 권한",
     "setting_phrase_authority": "문구 설정 권한",
     "setting_external_authority": "외부 연동 설정 권한",
+    "go_document": "문서로 가기",
+    "robot_add": "기본 내용에 더할 줄",
     "setting_robot_authority": "robots.txt 설정 권한",
     "setting_sitemap_authority": "사이트맵 설정 권한",
     "setting_404_authority": "404 페이지 설정 권한",

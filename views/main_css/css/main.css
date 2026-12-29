@@ -686,6 +686,19 @@
     line-height: 1.75;
 }
 
+.opennamu_main .opennamu_search_go {
+    display: inline-block;
+    margin-top: 18px;
+    padding: 0 20px;
+    border-radius: 8px;
+    background: #08704e;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 42px;
+    text-decoration: none;
+}
+
 .opennamu_main .opennamu_search_view + h2 {
     margin: 0 0 14px;
     font-size: 19px;
@@ -866,6 +879,7 @@
 .opennamu_graph_color_6 { fill: var(--graph_6); stroke: var(--graph_6); }
 .opennamu_graph_color_7 { fill: var(--graph_7); stroke: var(--graph_7); }
 
+.opennamu_graph_view circle.opennamu_graph_word,
 .opennamu_graph_view rect.opennamu_graph_word {
     fill: #08704e;
 }

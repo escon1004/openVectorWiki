@@ -626,9 +626,13 @@ func (node *namu_file) Namu_inline_source(class *namu_ast) string {
 		}
 	}
 	if class.db != nil {
+		page_name := class.page_name
+		if page_name == "" {
+			page_name = class.doc_name
+		}
 		return shared.Namumark_file_html(shared.Namumark_file_render_options{
 			Db:       class.db,
-			Doc_name: class.doc_name,
+			Doc_name: page_name,
 			Target:   node.target,
 			Label:    label,
 			VideoSet: class.Get_render_setting("main_css_video_set"),

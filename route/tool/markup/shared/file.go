@@ -79,6 +79,8 @@ func Namumark_file_options(raw string, default_alt string) (string, string, stri
 	return alt, Namumark_html_safe_style(style), theme
 }
 
+const Namumark_page_name_key = "__opennamu_page_name"
+
 type Namumark_file_render_options struct {
 	Db       *sql.DB
 	Doc_name string
@@ -142,7 +144,7 @@ func Namumark_file_html(options Namumark_file_render_options) string {
 
 	image_alt, style, theme := Namumark_file_options_parse(label, options.Doc_name)
 	alt := strings.TrimSpace(target)
-	if image_alt == "" {
+	if options.Doc_name == "" && image_alt == "" {
 		image_alt = alt
 	}
 	if external {

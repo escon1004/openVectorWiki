@@ -77,7 +77,7 @@ func Test_search_order_and_file_skip(t *testing.T) {
 	if !strings.Contains(out, "<mark>던전</mark>은 게임입니다.") {
 		t.Fatal("snippet is not plain text")
 	}
-	if !strings.Contains(out, `<img src="/image/`) {
+	if !strings.Contains(out, `<img src="/thumbnail/512/`) {
 		t.Fatal("document image is missing")
 	}
 	if out := route.View_main_search(config, "file:던전", "1", "title"); !strings.Contains(out, tool.Url_parser("file:던전.jpg")) {

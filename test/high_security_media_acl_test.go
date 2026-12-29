@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"image"
 	"image/color"
+	_ "image/jpeg"
 	"image/png"
 	"io"
 	"net/http"
@@ -158,7 +159,7 @@ func Test_SEC03_media_handlers_enforce_file_document_acl(t *testing.T) {
 			if thumbnail.status != http.StatusOK {
 				t.Fatalf("owner thumbnail status = %d, want 200: %q", thumbnail.status, thumbnail.body)
 			}
-			decoded_thumbnail, err := png.Decode(bytes.NewReader(thumbnail.body))
+			decoded_thumbnail, _, err := image.Decode(bytes.NewReader(thumbnail.body))
 			if err != nil {
 				t.Fatalf("decode authorized thumbnail: %v", err)
 			}

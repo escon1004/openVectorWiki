@@ -20,7 +20,7 @@ func Search_tab_html(db *sql.DB, keyword string, search_type string) string {
 		{"image", "/search_image_page/1/" + url_keyword, "image"},
 		{"title", "/search_page/1/" + url_keyword, "title"},
 		{"data", "/search_data_page/1/" + url_keyword, "content"},
-		{"graph", tool.HTML_escape(Search_graph_url([]string{keyword}, false, "")), "graph"},
+		{"graph", tool.HTML_escape(Search_graph_url([]string{keyword}, "", false, "")), "graph"},
 	}
 	_, image_enabled := tool.Qdrant_config_load(db)
 
@@ -74,7 +74,7 @@ func Search_result_html(result Search_result) string {
 	}
 	data_html += `</div>`
 	if result.Image_url != "" {
-		data_html += `<a href="` + document_url + `" tabindex="-1" aria-hidden="true"><img src="` + result.Image_url + `" alt="" loading="lazy"></a>`
+		data_html += `<a href="` + document_url + `" tabindex="-1" aria-hidden="true"><img src="` + Search_thumbnail_url(result.Image_url, 512) + `" alt="" loading="lazy"></a>`
 	}
 	return data_html + `</li>`
 }
@@ -87,7 +87,7 @@ func Search_image_html(item Search_image, keyword string, class string, order in
 	name := tool.HTML_escape(item.Document)
 	return fmt.Sprintf(
 		`<a class="%s" style="--ratio:%.3f;order:%d" href="/search_image/%s?search=%s"><img src="%s" alt="%s" loading="lazy"><span>%s</span></a>`,
-		class, Search_image_ratio(item), order, tool.Url_parser(item.File), url.QueryEscape(keyword), item.Url, name, name,
+		class, Search_image_ratio(item), order, tool.Url_parser(item.File), url.QueryEscape(keyword), Search_thumbnail_url(item.Url, 512), name, name,
 	)
 }
 
@@ -150,7 +150,7 @@ func View_search_image(config tool.Config, file_name string, keyword string) str
 		data_html += Search_tab_html(db, keyword, "image")
 	}
 	data_html += `<div class="opennamu_search_view"><a href="` + item.Url + `"><img src="` + item.Url + `" alt="` + name + `"></a><div><a class="opennamu_search_title" href="` + document_url + `">` + name + `</a>`
-	data_html += `<p>` + Search_result_snippet(Search_data_map(db, []string{item.Document})[item.Document], "") + `</p></div></div>`
+	data_html += `<p>` + Search_result_snippet(Search_data_map(db, []string{item.Document})[item.Document], "") + `</p><a class="opennamu_search_go" href="` + document_url + `">` + tool.Get_language(db, "go_document", true) + `</a></div></div>`
 
 	similar_list, _ := Search_image_list(config, db, "", nil, tool.Qdrant_image_similar_list(db, title), 0, search_image_similar_count, true)
 	if len(similar_list) > 0 {
