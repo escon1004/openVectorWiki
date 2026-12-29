@@ -34,9 +34,7 @@ openVectorWiki는 [openNAMU](https://github.com/openNAMU/openNAMU)를 바탕으�
 
 ## 시작하기
 
-릴리즈 페이지에서 사용하는 운영체제와 아키텍처에 맞는 바이너리를 내려받아 실행할 수 있습니다.
-
-[릴리즈 페이지](https://github.com/escon1004/openVectorWiki/releases)에서 다음 파일 중 하나를 내려받으세요.
+v0.1.16 다음 버전부터는 [Docker 이미지](#docker)로만 배포합니다. v0.1.16까지의 바이너리는 [릴리즈 페이지](https://github.com/escon1004/openVectorWiki/releases)에서 받을 수 있고, 그 뒤 버전의 바이너리가 필요하면 소스 폴더에서 `go build`로 만드세요.
 
 | 운영체제 | 바이너리 |
 | --- | --- |
@@ -172,7 +170,7 @@ go vet ./...
 
 ### 릴리즈 게시 (관리자)
 
-`version.json`의 `r_ver`를 고치고 `v0.1.0`처럼 같은 이름의 태그를 올리세요. 워크플로가 테스트를 거쳐 릴리즈 페이지에 바이너리를 올린 뒤 멀티아키텍처 이미지를 `ghcr.io/escon1004/openvectorwiki`에 게시합니다. 하이픈이 없는 정식 태그만 `latest`를 갱신합니다.
+`version.json`의 `r_ver`를 고치고 `v0.1.0`처럼 같은 이름의 태그를 올리세요. 워크플로는 테스트를 돌리지 않으므로 태그를 올리기 전에 직접 돌리세요. 워크플로가 멀티아키텍처 이미지를 `ghcr.io/escon1004/openvectorwiki`에 게시합니다. 하이픈이 없는 정식 태그만 `latest`를 갱신합니다.
 
 ## 데이터베이스 설정
 

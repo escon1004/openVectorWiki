@@ -34,7 +34,7 @@ When hybrid search is on, the contents of all documents, including those with re
 
 ## Getting Started
 
-Download the binary for your operating system and architecture from the [Releases page](https://github.com/escon1004/openVectorWiki/releases).
+Versions after v0.1.16 are published only as a [Docker image](#docker). Binaries up to v0.1.16 are on the [Releases page](https://github.com/escon1004/openVectorWiki/releases); for a newer binary, run `go build` in the source folder.
 
 | Operating system | Binary |
 | --- | --- |
@@ -182,7 +182,7 @@ If a skin has `.scss` (or `.sass`) next to the CSS path and no `.css` file exist
 
 ### Publishing a release (maintainers)
 
-Set `r_ver` in `version.json` and push a tag with the same name, such as `v0.1.0`. The workflow runs the tests, publishes the binaries on the Releases page, and then publishes a multi-platform image to `ghcr.io/escon1004/openvectorwiki`. `latest` is only moved by tags without a prerelease suffix.
+Set `r_ver` in `version.json` and push a tag with the same name, such as `v0.1.0`. The workflow does not run the tests, so run them before tagging. It publishes a multi-platform image to `ghcr.io/escon1004/openvectorwiki`. `latest` is only moved by tags without a prerelease suffix.
 
 ## Database configuration
 
