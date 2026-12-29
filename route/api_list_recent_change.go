@@ -31,6 +31,7 @@ func Api_list_recent_change(config tool.Config, set_type string, limit string, n
 	} else if set_type == "edit" {
 		set_type = ""
 	}
+	file_skip := set_type == "normal" && !watch_filter
 
 	limit_int := tool.Str_to_int(limit)
 	if limit_int > 50 || limit_int < 0 {
@@ -49,6 +50,9 @@ func Api_list_recent_change(config tool.Config, set_type string, limit string, n
 	if watch_filter {
 		rc_count_query += " and exists (select 1 from user_set w where w.id = ? and w.name = 'watchlist' and w.data = rc.title)"
 		rc_count_values = append(rc_count_values, config.IP)
+	}
+	if file_skip {
+		rc_count_query += " and title not like 'file:%'"
 	}
 
 	var rc_count int
@@ -74,6 +78,9 @@ func Api_list_recent_change(config tool.Config, set_type string, limit string, n
 			rc_query += " and exists (select 1 from user_set w where w.id = ? and w.name = 'watchlist' and w.data = rc.title)"
 			rc_values = append(rc_values, config.IP)
 		}
+		if file_skip {
+			rc_query += " and title not like 'file:%'"
+		}
 		rc_query += " order by date desc limit ?, ?"
 
 		for _, row := range Recent_change_scan(db, rc_query, rc_values, page_int, rc_limit, config.IP, auth_info) {
@@ -96,6 +103,9 @@ func Api_list_recent_change(config tool.Config, set_type string, limit string, n
 		if watch_filter {
 			history_query += "exists (select 1 from user_set w where w.id = ? and w.name = 'watchlist' and w.data = h.title) and "
 			history_values = append(history_values, config.IP)
+		}
+		if file_skip {
+			history_query += "h.title not like 'file:%' and "
 		}
 		history_query += `not exists (
 			select 1 from rc r

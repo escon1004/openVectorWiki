@@ -287,3 +287,33 @@ func Make_titles(n int) []string {
 	}
 	return titles
 }
+
+func Test_recent_change_skips_files(t *testing.T) {
+	db := New_record_db(t, "sqlite")
+	defer tool.DB_close(db)
+
+	Audit_seed_auth(db, t)
+	Recent_change_seed_history(db, t, []string{"old_doc", "file:old.png"}, 0)
+	Recent_change_seed_rc(db, t, []string{"doc_1", "file:a.png", "doc_2", "file:b.png"})
+	Recent_change_exec(db, t, `insert into rc (id, title, date, type) values ('rc_2', 'file:a.png', '2026-01-02 02:00:00', 'file')`)
+	Recent_change_seed_watch(db, t, "admin_ip", []string{"file:a.png"})
+
+	config := tool.Config{IP: "admin_ip", Session: &emptySession{}}
+	title_list := func(set_type string) string {
+		output := []string{}
+		for _, row := range route.Api_list_recent_change(config, set_type, "50", "1").Data {
+			output = append(output, row[1])
+		}
+		return strings.Join(output, ",")
+	}
+
+	for set_type, want := range map[string]string{
+		"normal": "doc_2,doc_1,old_doc",
+		"file":   "file:a.png",
+		"watch":  "file:a.png",
+	} {
+		if got := title_list(set_type); got != want {
+			t.Errorf("%s = %q, want %q", set_type, got, want)
+		}
+	}
+}
