@@ -129,6 +129,10 @@ func (config Qdrant_config) Request(method string, path string, body any, out an
 }
 
 func (config Qdrant_config) Embed(text_list []string, timeout time.Duration) ([][]float32, error) {
+	return config.Embed_input(text_list, len(text_list), timeout)
+}
+
+func (config Qdrant_config) Embed_input(input any, count int, timeout time.Duration) ([][]float32, error) {
 	header := map[string]string{}
 	if config.Embedding_key != "" {
 		header["Authorization"] = "Bearer " + config.Embedding_key
@@ -139,12 +143,12 @@ func (config Qdrant_config) Embed(text_list []string, timeout time.Duration) ([]
 			Embedding []float32 `json:"embedding"`
 		} `json:"data"`
 	}{}
-	body := map[string]any{"model": config.Embedding_model, "input": text_list}
+	body := map[string]any{"model": config.Embedding_model, "input": input}
 	if err := Qdrant_http_post(http.MethodPost, config.Embedding_url+"/embeddings", header, body, &response, timeout); err != nil {
 		return nil, fmt.Errorf("embedding: %w", err)
 	}
 
-	vector_list := make([][]float32, len(text_list))
+	vector_list := make([][]float32, count)
 	for _, item := range response.Data {
 		if item.Index < 0 || item.Index >= len(vector_list) || len(item.Embedding) == 0 {
 			return nil, errors.New("embedding: invalid response")
@@ -357,13 +361,19 @@ func Qdrant_changed_title_list(db *sql.DB, config Qdrant_config) ([]string, erro
 }
 
 func Qdrant_search(db *sql.DB, keyword string) ([]Qdrant_hit, bool) {
+	hit_list, _, ok := Qdrant_search_run(db, keyword, false)
+	return hit_list, ok
+}
+
+func Qdrant_search_run(db *sql.DB, keyword string, with_image bool) ([]Qdrant_hit, []Qdrant_image, bool) {
 	keyword = strings.TrimSpace(keyword)
 	config, enabled := Qdrant_config_load(db)
 	if !enabled || keyword == "" || !Qdrant_ready(config) {
-		return nil, false
+		return nil, nil, false
 	}
 
 	keyword = Get_slice(keyword, 0, min(Get_len(keyword), qdrant_keyword_max_length))
+	image_list := []Qdrant_image{}
 
 	prefetch_list := []any{}
 	weight_list := []float64{}
@@ -371,15 +381,18 @@ func Qdrant_search(db *sql.DB, keyword string) ([]Qdrant_hit, bool) {
 		prefetch_list = append(prefetch_list, map[string]any{"query": sparse, "using": "bm25", "limit": qdrant_candidate_size})
 		weight_list = append(weight_list, qdrant_bm25_weight)
 	}
-	vector_list, err := config.Embed([]string{keyword}, qdrant_search_timeout)
+	vector, err := config.Embed_query(db, keyword)
 	if err != nil {
 		log.Printf("[QDRANT] query embedding failed: %v", err)
 	} else {
-		prefetch_list = append(prefetch_list, map[string]any{"query": vector_list[0], "using": "dense", "limit": qdrant_candidate_size})
+		prefetch_list = append(prefetch_list, map[string]any{"query": vector, "using": "dense", "limit": qdrant_candidate_size})
 		weight_list = append(weight_list, qdrant_dense_weight)
+		if with_image {
+			image_list = config.Image_config().Search_image(vector)
+		}
 	}
 	if len(prefetch_list) == 0 {
-		return nil, false
+		return nil, nil, false
 	}
 
 	response := struct {
@@ -403,7 +416,7 @@ func Qdrant_search(db *sql.DB, keyword string) ([]Qdrant_hit, bool) {
 		"with_payload": true,
 	}, &response, qdrant_search_timeout); err != nil {
 		log.Printf("[QDRANT] search failed: %v", err)
-		return nil, false
+		return nil, nil, false
 	}
 
 	hit_list := []Qdrant_hit{}
@@ -412,5 +425,5 @@ func Qdrant_search(db *sql.DB, keyword string) ([]Qdrant_hit, bool) {
 			hit_list = append(hit_list, Qdrant_hit{Title: group.Hits[0].Payload.Title, Chunk: group.Hits[0].Payload.Chunk})
 		}
 	}
-	return hit_list, true
+	return hit_list, image_list, true
 }

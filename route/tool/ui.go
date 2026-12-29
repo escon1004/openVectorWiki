@@ -262,6 +262,8 @@ func Get_template(db *sql.DB, config Config, name string, data string, other []a
 		"star_doc":        imp_3[4],
 		"main_head_dark":  imp_3[5],
 		"description_doc": imp_3[6],
+		"search_keyword":  option["search"],
+		"search_type":     option["search_type"],
 		"view_count":      imp_3[7],
 		"length_doc":      doc_length,
 	}
@@ -317,7 +319,7 @@ func Get_redirect_target(data string) (string, bool) {
 }
 
 func Cache_v() string {
-	return ".cache_v297"
+	return ".cache_v298"
 }
 
 func Get_wiki_css(data []any, cookies string) []any {

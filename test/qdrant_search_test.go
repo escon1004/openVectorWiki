@@ -1,9 +1,12 @@
 package test
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"hash/fnv"
+	"image"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -88,11 +91,15 @@ func Test_qdrant_hybrid_search_live(t *testing.T) {
 		}
 		embedding_count.Add(1)
 		body := struct {
-			Input []string `json:"input"`
+			Input []any `json:"input"`
 		}{}
 		_ = json.NewDecoder(request.Body).Decode(&body)
 		data := []any{}
-		for index, text := range body.Input {
+		for index, input := range body.Input {
+			text, is_text := input.(string)
+			if !is_text {
+				text = "십자군 그림"
+			}
 			vector := make([]float32, 16)
 			if !strings.Contains(text, "살라딘") && !strings.Contains(text, "예루살렘") && !strings.Contains(text, "술탄") && !strings.Contains(text, "이집트") && !strings.Contains(text, "비잔티움") {
 				hash := fnv.New32a()
@@ -180,8 +187,58 @@ func Test_qdrant_hybrid_search_live(t *testing.T) {
 	}
 	exec("delete from data where title = '술탄 목록'")
 
+	picture := bytes.Buffer{}
+	if err := png.Encode(&picture, image.NewRGBA(image.Rect(0, 0, 320, 180))); err != nil {
+		t.Fatal(err)
+	}
+	for _, title := range []string{"file:성.png", "file:비밀.png", "file:안 쓰는 그림.png"} {
+		exec("insert into data (title, data) values (?, '')", title)
+		if _, err := tool.File_blob_put(db, title, bytes.NewReader(picture.Bytes()), 0); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec("update data set data = '십자군을 이끄는 전략 게임 [file(file:성.png)]' where title = '성전'")
+	exec("update data set data = '예루살렘 비밀 [file(file:비밀.png)]' where title = 'RestrictedDoc'")
+	if err := tool.Qdrant_image_sync(db, config); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = config.Image_config().Request(http.MethodDelete, "", nil, nil, 10*time.Second) }()
+	image_count := embedding_count.Load()
+	if err := tool.Qdrant_image_sync(db, config); err != nil || embedding_count.Load() != image_count {
+		t.Fatalf("unchanged images are embedded again: %v", err)
+	}
+	exec("insert into alist (name, acl) values ('regular_group', 'image_view')")
+	image_href := "/search_image/" + tool.Url_parser("성.png")
+	for _, search_type := range []string{"", "image"} {
+		page := route.View_main_search(user, "중세 전쟁", "1", search_type)
+		if strings.Count(page, image_href) != 1 {
+			t.Fatalf("search type %q shows the image %d times", search_type, strings.Count(page, image_href))
+		}
+		if strings.Contains(page, tool.Url_parser("비밀.png")) || strings.Contains(page, "RestrictedDoc") || strings.Contains(page, tool.Url_parser("안 쓰는 그림.png")) {
+			t.Fatalf("search type %q shows a hidden image", search_type)
+		}
+	}
+	page = route.View_search_image(user, "성.png", "중세 전쟁")
+	if !strings.Contains(page, "opennamu_search_view") || !strings.Contains(page, "/w/"+tool.Url_parser("성전")) || !strings.Contains(page, "십자군을 이끄는 전략 게임") {
+		t.Fatal("image view does not show its document")
+	}
+	if page := route.View_search_image(user, "비밀.png", ""); strings.Contains(page, "RestrictedDoc") || strings.Contains(page, "예루살렘") {
+		t.Fatal("image view leaks a restricted document")
+	}
+	exec("update data set data = '십자군을 이끄는 전략 게임' where title = '성전'")
+	exec("delete from data where title = 'file:비밀.png'")
+	if err := tool.Qdrant_image_sync(db, config); err != nil {
+		t.Fatal(err)
+	}
+	state, _, err := config.Image_config().Image_state()
+	if err != nil || len(state) != 2 || len(state["file:성.png"].Document_list) != 0 {
+		t.Fatalf("image state = %v, %v", state, err)
+	}
+	exec("update data set data = '예루살렘 비밀' where title = 'RestrictedDoc'")
+	exec("delete from data where title like 'file:%'")
+
 	embedding_fail.Store(true)
-	if result := search("술탄"); len(result) != 1 || result[0] != "살라딘" {
+	if result := search("살라딘"); len(result) != 1 || result[0] != "살라딘" {
 		t.Fatalf("keyword search without embedding = %v", result)
 	}
 	embedding_fail.Store(false)
@@ -221,5 +278,33 @@ func Test_qdrant_hybrid_search_live(t *testing.T) {
 	}
 	if changed, err = tool.Qdrant_changed_title_list(db, config); err != nil || len(changed) != 0 {
 		t.Fatalf("batched documents are not indexed: %v, %v", changed, err)
+	}
+}
+
+func Test_qdrant_query_queue(t *testing.T) {
+	now := time.Now().Add(time.Hour)
+	immediate := 0
+	waiting := 0
+	last_wait := time.Duration(0)
+	for {
+		wait, ok := tool.Qdrant_query_reserve(60, now)
+		if !ok {
+			break
+		}
+		if wait < last_wait {
+			t.Fatalf("queue order is broken: %s after %s", wait, last_wait)
+		}
+		last_wait = wait
+		if wait == 0 {
+			immediate++
+		} else {
+			waiting++
+		}
+	}
+	if immediate != 10 || waiting != 10 {
+		t.Fatalf("immediate = %d, waiting = %d", immediate, waiting)
+	}
+	if wait, ok := tool.Qdrant_query_reserve(60, now.Add(time.Minute)); !ok || wait != 0 {
+		t.Fatalf("idle queue does not recover: %s, %v", wait, ok)
 	}
 }

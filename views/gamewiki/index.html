@@ -16,7 +16,7 @@
         <link rel="canonical" href="{{user_path}}">
         <link rel="shortcut icon" href="/views/main_css/file/favicon.ico.cache_v1">
         {{main_head|safe}}
-        <link rel="stylesheet" href="/views/gamewiki/css/main.css.cache_v4">
+        <link rel="stylesheet" href="/views/gamewiki/css/main.css.cache_v5">
         {% if main_head_dark != '' %}
             {{main_head_dark|safe}}
             <link rel="stylesheet" href="/views/gamewiki/css/dark.css.cache_v1">
@@ -29,8 +29,8 @@
         <header id="main">
             <div class="gw_bar">
                 <a id="logo" href="/">{{wiki_logo|safe}}</a>
-                <form id="search_form" method="post" action="/goto" role="search">
-                    <input name="search" type="search" placeholder="{{'search'|load_lang}}" aria-label="{{'search'|load_lang}}" autocomplete="off">
+                <form id="search_form" method="post" action="/search" role="search">
+                    <input name="search" type="search" value="{{search_keyword}}" placeholder="{{'search'|load_lang}}" aria-label="{{'search'|load_lang}}" autocomplete="off">
                     <button type="submit" aria-label="{{'search'|load_lang}}">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
                     </button>
@@ -92,7 +92,7 @@
                 </nav>
             </div>
         </header>
-        <div class="gw_shell{% if last_edit != 0 or template_var_2 != '' %} gw_with_aside{% endif %}">
+        <div class="gw_shell{% if last_edit != 0 or (search_keyword != '' and search_type != 'image') or template_var_2 != '' %} gw_with_aside{% endif %}">
             <nav class="gw_left" id="gw_left">
                 <strong>{{'list'|load_lang}}</strong>
                 <a href="/recent_changes">{{'recent_change'|load_lang}}</a>
@@ -129,7 +129,7 @@
             </section>
             {% if template_var_2 != '' %}
                 <aside>{{template_var_2|safe}}</aside>
-            {% elif last_edit != 0 %}
+            {% elif last_edit != 0 or (search_keyword != '' and search_type != 'image') %}
                 <aside id="gw_side">
                     <div class="gw_tabs">
                         <button type="button" class="gw_on" data-side="edit">{{'recent_change'|load_lang}}</button>

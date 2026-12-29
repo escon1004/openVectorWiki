@@ -166,6 +166,21 @@ article#title { display: flex; align-items: flex-start; justify-content: space-b
 .opennamu_main .opennamu_login_provider:hover { background: var(--gw_soft); color: light-dark(#1f1f1f, #e3e3e3); text-decoration: none; }
 .opennamu_login_provider[href="/login/google"]::before { content: ""; width: 20px; height: 20px; background: url("/views/gamewiki/file/google.png.cache_v1") center / 20px 20px no-repeat; }
 
+.gw_shell:has(.opennamu_search) { padding-top: 0; }
+.gw_shell:has(.opennamu_search) .gw_left { visibility: hidden; }
+.gw_shell:has(.opennamu_search) header#section { display: none; }
+.gw_shell:has(.opennamu_search) #main_data { margin-top: 0; padding-top: 0; border-top: 0; }
+.gw_shell:has(.opennamu_search) aside { padding-top: 14px; }
+.gw_shell:has(.opennamu_search) .opennamu_main > .opennamu_search { margin-top: 0; }
+.gw_shell:has(.opennamu_search_type_image) { display: block; }
+.gw_shell:has(.opennamu_search_type_image) .gw_left { display: none; }
+@media (min-width: 1241px) {
+    .opennamu_search_type_image .opennamu_search_tab { padding-left: 224px; }
+}
+@media (max-width: 1240px) {
+    .gw_shell:has(.opennamu_search) aside { display: none; }
+}
+
 .gw_filter { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-bottom: 18px; font-size: 14.5px; }
 .gw_filter a { color: var(--gw_sub); }
 .gw_filter a.gw_on { color: var(--gw_accent); font-weight: 700; }

@@ -129,6 +129,7 @@ func Qdrant_start() {
 	if !qdrant_worker_started.CompareAndSwap(false, true) {
 		return
 	}
+	go Qdrant_image_worker()
 	go func() {
 		delay := qdrant_retry_initial
 		retry := false

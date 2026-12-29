@@ -65,6 +65,21 @@ func Register_search_routes(r *gin.Engine) {
 		Write_data(c, http.StatusOK, "text/html; charset=utf-8", []byte(route_data))
 	})
 
+	r.GET("/search_image/*name", func(c *gin.Context) {
+		route_data := route.View_search_image(Make_route_config(c), strings.TrimPrefix(c.Param("name"), "/"), c.Query("search"))
+		Write_data(c, http.StatusOK, "text/html; charset=utf-8", []byte(route_data))
+	})
+
+	r.GET("/search_all_page/:num/*keyword", func(c *gin.Context) {
+		route_data := route.View_main_search(Make_route_config(c), strings.TrimPrefix(c.Param("keyword"), "/"), c.Param("num"), "")
+		Write_data(c, http.StatusOK, "text/html; charset=utf-8", []byte(route_data))
+	})
+
+	r.GET("/search_image_page/:num/*keyword", func(c *gin.Context) {
+		route_data := route.View_main_search(Make_route_config(c), strings.TrimPrefix(c.Param("keyword"), "/"), c.Param("num"), "image")
+		Write_data(c, http.StatusOK, "text/html; charset=utf-8", []byte(route_data))
+	})
+
 	r.GET("/favicon.ico", func(c *gin.Context) {
 		data, err := tool.Read_view_file("main_css/file/favicon.ico")
 		if err != nil {
