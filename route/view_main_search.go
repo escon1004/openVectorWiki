@@ -20,12 +20,13 @@ func Search_tab_html(db *sql.DB, keyword string, search_type string) string {
 		{"image", "/search_image_page/1/" + url_keyword, "image"},
 		{"title", "/search_page/1/" + url_keyword, "title"},
 		{"data", "/search_data_page/1/" + url_keyword, "content"},
+		{"graph", tool.HTML_escape(Search_graph_url([]string{keyword}, false, "")), "graph"},
 	}
 	_, image_enabled := tool.Qdrant_config_load(db)
 
 	data_html := `<nav class="opennamu_search_tab">`
 	for _, tab := range tab_list {
-		if tab[0] == "image" && !image_enabled {
+		if (tab[0] == "image" || tab[0] == "graph") && !image_enabled {
 			continue
 		}
 		current := ""

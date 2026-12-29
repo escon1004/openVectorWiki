@@ -70,6 +70,11 @@ func Register_search_routes(r *gin.Engine) {
 		Write_data(c, http.StatusOK, "text/html; charset=utf-8", []byte(route_data))
 	})
 
+	r.GET("/search_graph", func(c *gin.Context) {
+		route_data := route.View_search_graph(Make_route_config(c), c.QueryArray("node"), c.Query("by") == "image", c.Query("view"))
+		Write_data(c, http.StatusOK, "text/html; charset=utf-8", []byte(route_data))
+	})
+
 	r.GET("/search_all_page/:num/*keyword", func(c *gin.Context) {
 		route_data := route.View_main_search(Make_route_config(c), strings.TrimPrefix(c.Param("keyword"), "/"), c.Param("num"), "")
 		Write_data(c, http.StatusOK, "text/html; charset=utf-8", []byte(route_data))

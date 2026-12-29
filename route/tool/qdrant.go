@@ -360,12 +360,12 @@ func Qdrant_changed_title_list(db *sql.DB, config Qdrant_config) ([]string, erro
 	return title_list, nil
 }
 
-func Qdrant_search(db *sql.DB, keyword string) ([]Qdrant_hit, bool) {
-	hit_list, _, ok := Qdrant_search_run(db, keyword, false)
+func Qdrant_search(db *sql.DB, keyword string, unlimited bool) ([]Qdrant_hit, bool) {
+	hit_list, _, ok := Qdrant_search_run(db, keyword, false, unlimited)
 	return hit_list, ok
 }
 
-func Qdrant_search_run(db *sql.DB, keyword string, with_image bool) ([]Qdrant_hit, []Qdrant_image, bool) {
+func Qdrant_search_run(db *sql.DB, keyword string, with_image bool, unlimited bool) ([]Qdrant_hit, []Qdrant_image, bool) {
 	keyword = strings.TrimSpace(keyword)
 	config, enabled := Qdrant_config_load(db)
 	if !enabled || keyword == "" || !Qdrant_ready(config) {
@@ -381,7 +381,7 @@ func Qdrant_search_run(db *sql.DB, keyword string, with_image bool) ([]Qdrant_hi
 		prefetch_list = append(prefetch_list, map[string]any{"query": sparse, "using": "bm25", "limit": qdrant_candidate_size})
 		weight_list = append(weight_list, qdrant_bm25_weight)
 	}
-	vector, err := config.Embed_query(db, keyword)
+	vector, err := config.Embed_query(db, keyword, unlimited)
 	if err != nil {
 		log.Printf("[QDRANT] query embedding failed: %v", err)
 	} else {

@@ -209,7 +209,7 @@ func Search_all(config tool.Config, db *sql.DB, keyword string) ([]string, []str
 	})
 	title_match_list := slices.Clone(title_list)
 
-	hit_list, image_list, ok := tool.Qdrant_search_run(db, keyword, true)
+	hit_list, image_list, ok := tool.Qdrant_search_run(db, keyword, true, tool.Check_permission(db, "admin", config.IP))
 	if !ok {
 		data_list, _ := Search_allowed_title_list(config, db, keyword, "data", 0, search_result_page_size+1, file_skip)
 		for _, title := range data_list {
@@ -322,7 +322,7 @@ func Search_sql_title_list(db *sql.DB, query string, pattern string, offset int,
 }
 
 func Search_qdrant_hit_list(config tool.Config, db *sql.DB, keyword string) ([]tool.Qdrant_hit, bool) {
-	hit_list, ok := tool.Qdrant_search(db, keyword)
+	hit_list, ok := tool.Qdrant_search(db, keyword, tool.Check_permission(db, "admin", config.IP))
 	if !ok {
 		return nil, false
 	}

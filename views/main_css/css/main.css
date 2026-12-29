@@ -714,7 +714,223 @@
     color: var(--gw_on_solid, inherit);
 }
 
+.opennamu_graph_tool {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.opennamu_graph:not(:has(.opennamu_search_tab)) .opennamu_graph_tool {
+    padding-top: 24px;
+}
+
+.opennamu_graph_tool form {
+    display: flex;
+    gap: 8px;
+}
+
+.opennamu_main .opennamu_graph_tool input {
+    width: 220px;
+}
+
+.opennamu_main .opennamu_graph_tool button {
+    flex: none;
+}
+
+.opennamu_main .opennamu_graph_chip {
+    padding: 6px 14px;
+    border-radius: 18px;
+    background: var(--gw_solid, #8884);
+    color: var(--gw_on_solid, inherit);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.opennamu_graph_tool nav {
+    display: flex;
+    padding: 3px;
+    border-radius: 8px;
+    background: var(--gw_soft, #8882);
+    font-size: 14px;
+}
+
+.opennamu_graph_option {
+    display: flex;
+    gap: 10px;
+    margin-left: auto;
+}
+
+.opennamu_main .opennamu_graph_tool nav a {
+    padding: 3px 18px;
+    border-radius: 6px;
+    color: var(--gw_sub, inherit);
+}
+
+.opennamu_main .opennamu_graph_tool .opennamu_graph_auto a:first-child,
+.opennamu_main .opennamu_graph_tool nav a[aria-current] {
+    background: var(--gw_solid, #8884);
+    color: var(--gw_on_solid, inherit);
+    font-weight: 600;
+}
+
+.opennamu_graph_view {
+    margin-top: 8px;
+}
+
+.opennamu_graph_view svg {
+    display: block;
+    width: 100%;
+    max-width: var(--graph_width);
+    margin: auto;
+    --graph_0: #5b6fd6;
+    --graph_1: #8a55c4;
+    --graph_2: #0f8a7e;
+    --graph_3: #d2563b;
+    --graph_4: #b87c0c;
+    --graph_5: #3580b8;
+    --graph_6: #c24d85;
+    --graph_7: #66706b;
+}
+
+.opennamu_graph_view .opennamu_graph_tall {
+    max-width: 620px;
+}
+
+.opennamu_graph_view .opennamu_graph_wide + .opennamu_graph_tall {
+    display: none;
+}
+
+.opennamu_graph_button {
+    position: sticky;
+    bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    width: 40px;
+    margin: -82px 0 0 auto;
+    border: 1px solid var(--gw_line, #8886);
+    border-radius: 8px;
+    background: var(--gw_bg, #fff);
+    overflow: hidden;
+}
+
+.opennamu_main .opennamu_graph_button button {
+    width: 100%;
+    height: 40px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--gw_ink, #222);
+    font-size: 20px;
+    line-height: 1;
+}
+
+.opennamu_main .opennamu_graph_button button + button {
+    border-top: 1px solid var(--gw_line, #8886);
+}
+
+.opennamu_graph_view svg {
+    touch-action: pan-y;
+    user-select: none;
+}
+
+.opennamu_graph_view .opennamu_graph_zoom {
+    cursor: grab;
+    touch-action: none;
+}
+
+.opennamu_graph_view line {
+    stroke-linecap: round;
+    stroke-opacity: .5;
+}
+
+.opennamu_graph_view line.opennamu_graph_line {
+    stroke: currentColor;
+    stroke-opacity: .2;
+}
+
+.opennamu_graph_view line.opennamu_graph_word {
+    stroke: var(--gw_accent, #08704e);
+}
+
+.opennamu_graph_color_none { fill: #8a938f; }
+.opennamu_graph_color_0 { fill: var(--graph_0); stroke: var(--graph_0); }
+.opennamu_graph_color_1 { fill: var(--graph_1); stroke: var(--graph_1); }
+.opennamu_graph_color_2 { fill: var(--graph_2); stroke: var(--graph_2); }
+.opennamu_graph_color_3 { fill: var(--graph_3); stroke: var(--graph_3); }
+.opennamu_graph_color_4 { fill: var(--graph_4); stroke: var(--graph_4); }
+.opennamu_graph_color_5 { fill: var(--graph_5); stroke: var(--graph_5); }
+.opennamu_graph_color_6 { fill: var(--graph_6); stroke: var(--graph_6); }
+.opennamu_graph_color_7 { fill: var(--graph_7); stroke: var(--graph_7); }
+
+.opennamu_graph_view rect.opennamu_graph_word {
+    fill: #08704e;
+}
+
+.opennamu_graph_view .opennamu_graph_ring,
+.opennamu_graph_view .opennamu_graph_label {
+    stroke: var(--gw_bg, #fff);
+    stroke-width: 3px;
+    paint-order: stroke;
+}
+
+.opennamu_graph_view text {
+    stroke: none;
+    text-anchor: middle;
+}
+
+.opennamu_graph_name {
+    fill: var(--gw_ink, currentColor);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.opennamu_graph_view .opennamu_graph_name {
+    stroke: var(--gw_bg, none);
+    stroke-width: 4px;
+    paint-order: stroke;
+}
+
+.opennamu_graph_label_name {
+    fill: #fff;
+    font-size: 16px;
+    font-weight: 700;
+}
+
 @media (max-width: 900px) {
+    .opennamu_main .opennamu_graph_tool .opennamu_graph_auto a:first-child {
+        background: none;
+        color: var(--gw_sub, inherit);
+        font-weight: inherit;
+    }
+
+    .opennamu_main .opennamu_graph_tool .opennamu_graph_auto a:last-child {
+        background: var(--gw_solid, #8884);
+        color: var(--gw_on_solid, inherit);
+        font-weight: 600;
+    }
+
+    .opennamu_graph_view .opennamu_graph_wide:has(+ .opennamu_graph_tall) {
+        display: none;
+    }
+
+    .opennamu_graph_view .opennamu_graph_wide + .opennamu_graph_tall {
+        display: block;
+    }
+
+    .opennamu_graph_tool form {
+        width: 100%;
+    }
+
+    .opennamu_main .opennamu_graph_tool input {
+        flex: 1;
+        width: auto;
+        min-width: 0;
+    }
+
     .opennamu_search_view {
         display: block;
         margin-bottom: 28px;

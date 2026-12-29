@@ -145,7 +145,7 @@ func Test_qdrant_hybrid_search_live(t *testing.T) {
 	}
 	defer func() { _ = config.Request(http.MethodDelete, "", nil, nil, 10*time.Second) }()
 
-	if _, ok := tool.Qdrant_search(db, "예루살렘"); ok {
+	if _, ok := tool.Qdrant_search(db, "예루살렘", false); ok {
 		t.Fatal("search must not use an unfinished index")
 	}
 	if err := tool.Qdrant_reconcile(db, config); err != nil {
@@ -225,6 +225,21 @@ func Test_qdrant_hybrid_search_live(t *testing.T) {
 	if page := route.View_search_image(user, "비밀.png", ""); strings.Contains(page, "RestrictedDoc") || strings.Contains(page, "예루살렘") {
 		t.Fatal("image view leaks a restricted document")
 	}
+	for _, title := range []string{"성전", "살라딘", "RestrictedDoc"} {
+		exec("insert into back (title, link, type, data) values ('category:중세', ?, 'cat', '')", title)
+	}
+	for _, by_image := range []bool{false, true} {
+		for _, word_list := range [][]string{{}, {"중세 전쟁", "<b>"}} {
+			page := route.View_search_graph(user, word_list, by_image, "")
+			if !strings.Contains(page, "<svg") || !strings.Contains(page, "/w/"+tool.Url_parser("성전")) {
+				t.Fatalf("graph %v, image %v does not show the document", word_list, by_image)
+			}
+			if strings.Contains(page, "RestrictedDoc") || strings.Contains(page, tool.Url_parser("비밀.png")) || strings.Contains(page, "<b>") {
+				t.Fatalf("graph %v, image %v shows restricted or raw text", word_list, by_image)
+			}
+		}
+	}
+	exec("delete from back where title = 'category:중세'")
 	exec("update data set data = '십자군을 이끄는 전략 게임' where title = '성전'")
 	exec("delete from data where title = 'file:비밀.png'")
 	if err := tool.Qdrant_image_sync(db, config); err != nil {
@@ -236,6 +251,21 @@ func Test_qdrant_hybrid_search_live(t *testing.T) {
 	}
 	exec("update data set data = '예루살렘 비밀' where title = 'RestrictedDoc'")
 	exec("delete from data where title like 'file:%'")
+
+	for index := 0; index < 1000; index++ {
+		if _, ok := tool.Qdrant_query_reserve(tool.Qdrant_default_search_rpm, time.Now()); !ok {
+			break
+		}
+	}
+	exec("insert into alist (name, acl) values ('manager_group', 'admin')")
+	exec("insert into user_set (name, id, data) values ('acl', 'manager_ip', 'manager_group')")
+	for ip, want := range map[string]int32{"regular_ip": 0, "admin_ip": 1, "manager_ip": 1} {
+		embedding_count.Store(0)
+		route.Api_func_search(Identifier_config(ip), "대기열 "+ip, "1", "data")
+		if count := embedding_count.Load(); count != want {
+			t.Fatalf("%s embedding requests in a full queue = %d", ip, count)
+		}
+	}
 
 	embedding_fail.Store(true)
 	if result := search("살라딘"); len(result) != 1 || result[0] != "살라딘" {
