@@ -123,8 +123,17 @@ func Test_addon_page_and_menu(t *testing.T) {
 			t.Fatalf("setting page has no %q", text)
 		}
 	}
-	if menu := tool.Addon_menu(); len(menu) != 1 || menu[0][0] != "Steam" || menu[0][1] != "/addon/steam/" {
+	if menu := tool.Addon_menu(); len(menu) != 1 || menu[0][0] != "Steam" || menu[0][1] != "/addon/steam" {
 		t.Fatalf("menu = %v", menu)
+	}
+	page = route.View_addon(config, "steam")
+	for _, text := range []string{`id="search_form"`, `class="opennamu_addon_frame" title="&lt;b&gt;Steam"`, `"/addon/steam/"`} {
+		if !strings.Contains(page, text) {
+			t.Fatalf("addon page has no %q", text)
+		}
+	}
+	if page = route.View_addon(config, "other"); page != "" {
+		t.Fatal("unknown addon has a page")
 	}
 
 	t.Setenv("NAMU_ADDON_URL", "")
@@ -189,6 +198,17 @@ func Test_addon_proxy(t *testing.T) {
 	policy := response.Header.Values("Content-Security-Policy")
 	if len(policy) != 1 || !strings.HasPrefix(policy[0], "sandbox ") || strings.Contains(policy[0], "allow-same-origin") {
 		t.Fatalf("policy = %v", policy)
+	}
+
+	request, _ = http.NewRequest(http.MethodGet, server.URL+"/addon/steam/", nil)
+	request.Header.Set("Sec-Fetch-Dest", "document")
+	page_response, err := http.DefaultTransport.RoundTrip(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer page_response.Body.Close()
+	if page_response.StatusCode != http.StatusFound || page_response.Header.Get("Location") != "/addon/steam" {
+		t.Fatalf("direct page = %d %q", page_response.StatusCode, page_response.Header.Get("Location"))
 	}
 
 	bad_response, err := http.Get(server.URL + "/addon/Bad%2Ename/")

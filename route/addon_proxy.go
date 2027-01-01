@@ -25,6 +25,11 @@ func Addon_proxy(c *gin.Context) {
 		return
 	}
 
+	if c.Param("path") == "/" && c.GetHeader("Sec-Fetch-Dest") == "document" {
+		c.Redirect(http.StatusFound, tool.Addon_path+name)
+		return
+	}
+
 	proxy := httputil.ReverseProxy{
 		Rewrite: func(request *httputil.ProxyRequest) {
 			request.SetURL(target)

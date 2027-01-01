@@ -133,7 +133,7 @@ func Addon_menu_save(list Addon_list) {
 	menu_list := [][]string{}
 	for _, addon := range list.Addons {
 		if addon.Status == "running" && addon.Menu != "" && Addon_name_valid(addon.Name) {
-			menu_list = append(menu_list, []string{addon.Menu, Addon_path + addon.Name + "/"})
+			menu_list = append(menu_list, []string{addon.Menu, Addon_path + addon.Name})
 		}
 	}
 
