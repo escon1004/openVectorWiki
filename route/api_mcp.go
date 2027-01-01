@@ -157,6 +157,12 @@ func Mcp_tool_list(read_only bool) []any {
 			"summary":     text("Edit summary shown in the history."),
 			"agree_terms": agree,
 		}, "title", "base_revision"),
+		make_tool("delete_document", "Delete a wiki document. Its history is kept. Read it first and pass its revision as base_revision.", true, map[string]any{
+			"title":         text("Exact document title."),
+			"base_revision": text("Revision number returned by read_document."),
+			"summary":       text("Reason shown in the history."),
+			"agree_terms":   agree,
+		}, "title", "base_revision"),
 		make_tool("upload_image", "Upload an image to the wiki. Fails when the file already exists. Without data it returns a one-time upload_url; send the raw file there with an HTTP PUT request, for example with the returned curl command. The upload finishes with the title and markup to use in documents.", true, map[string]any{
 			"file_name":   text("File name in the wiki with its extension, such as photo.png."),
 			"license":     text("License name registered in the wiki. Omit when unknown."),
@@ -283,21 +289,25 @@ func Mcp_change_list(row_list [][]string) []map[string]string {
 	return change_list
 }
 
+func Mcp_write_error(api_err *tool.Api_error) error {
+	switch api_err.Code {
+	case "edit conflict":
+		return fmt.Errorf("edit conflict: the document changed after base_revision; read it again and reapply the change")
+	case "checkbox check require":
+		return fmt.Errorf("the wiki requires agreement to its contribution terms; ask the user, then set agree_terms")
+	case "send require":
+		return fmt.Errorf("the wiki requires an edit summary; set summary")
+	}
+	return fmt.Errorf("%s", api_err.Error())
+}
+
 func Mcp_save_document(config tool.Config, title string, content string, arguments Mcp_arguments, revision string) (any, error) {
 	agree := ""
 	if arguments.Agree_terms {
 		agree = "yes"
 	}
 	if api_err := Api_edit_post(config, title, content, arguments.Summary, agree, revision); api_err != nil {
-		switch api_err.Code {
-		case "edit conflict":
-			return nil, fmt.Errorf("edit conflict: the document changed after base_revision; read it again and reapply the change")
-		case "checkbox check require":
-			return nil, fmt.Errorf("the wiki requires agreement to its contribution terms; ask the user, then set agree_terms")
-		case "send require":
-			return nil, fmt.Errorf("the wiki requires an edit summary; set summary")
-		}
-		return nil, fmt.Errorf("%s", api_err.Error())
+		return nil, Mcp_write_error(api_err)
 	}
 
 	db := tool.DB_connect()
@@ -371,6 +381,36 @@ func Mcp_edit_document(config tool.Config, arguments Mcp_arguments) (any, error)
 	return Mcp_save_document(config, arguments.Title, content, arguments, revision)
 }
 
+func Mcp_delete_document(config tool.Config, arguments Mcp_arguments) (any, error) {
+	if arguments.Title == "" || arguments.Base_revision == "" {
+		return nil, fmt.Errorf("title and base_revision are required")
+	}
+
+	db := tool.DB_connect()
+	defer tool.DB_close(db)
+
+	revision := tool.Get_document_revision(db, arguments.Title)
+	raw := Api_w_raw(config, arguments.Title, "", "")
+	if raw.Response != tool.Api_status_ok {
+		return nil, Mcp_status_error(raw.Response)
+	}
+	if arguments.Base_revision != revision {
+		return nil, fmt.Errorf("edit conflict: the current revision is %s; read the document again before deleting it", revision)
+	}
+
+	agree := ""
+	if arguments.Agree_terms {
+		agree = "yes"
+	}
+	if api_err := Api_edit_delete_post(config, arguments.Title, arguments.Summary, agree); api_err != nil {
+		if api_err.Status != tool.Api_status_error {
+			return nil, Mcp_status_error(api_err.Status)
+		}
+		return nil, Mcp_write_error(api_err)
+	}
+	return map[string]any{"title": arguments.Title, "deleted": true}, nil
+}
+
 func Mcp_tool_call(config tool.Config, base_url string, name string, arguments Mcp_arguments, read_only bool) (any, error) {
 	switch name {
 	case "search_documents":
@@ -407,6 +447,8 @@ func Mcp_tool_call(config tool.Config, base_url string, name string, arguments M
 	switch name {
 	case "create_document":
 		return Mcp_create_document(config, arguments)
+	case "delete_document":
+		return Mcp_delete_document(config, arguments)
 	case "upload_image":
 		return Mcp_upload_image(config, base_url, arguments)
 	}
@@ -461,7 +503,7 @@ func Api_mcp(config tool.Config, base_url string, body []byte, read_only bool) *
 		if err := stdjson.Unmarshal(request.Params, &params); err != nil {
 			return Mcp_response_error(request.Id, -32602, "Invalid params")
 		}
-		if !tool.Arr_in_str([]string{"search_documents", "read_document", "document_history", "recent_changes", "create_document", "edit_document", "upload_image"}, params.Name) {
+		if !tool.Arr_in_str([]string{"search_documents", "read_document", "document_history", "recent_changes", "create_document", "edit_document", "delete_document", "upload_image"}, params.Name) {
 			return Mcp_response_error(request.Id, -32602, "Unknown tool")
 		}
 		arguments := Mcp_arguments{}

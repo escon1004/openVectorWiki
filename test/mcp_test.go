@@ -90,6 +90,54 @@ func Test_mcp_document_tools(t *testing.T) {
 	}
 }
 
+func Test_mcp_delete_document(t *testing.T) {
+	db := Setup_raw_test_db(t)
+	defer tool.DB_close(db)
+	owner := Identifier_config("admin_ip")
+	user := Identifier_config("regular_ip")
+	if _, err := db.Exec("insert into alist (name, acl) values ('regular_group', 'api_edit')"); err != nil {
+		t.Fatal(err)
+	}
+	if text, failed := Mcp_test_call(t, owner, false, "create_document", map[string]any{"title": "지울 문서", "content": "내용"}); failed {
+		t.Fatalf("create = %s", text)
+	}
+	target := map[string]any{"title": "지울 문서", "base_revision": "1", "summary": "오타 제목"}
+
+	if text, failed := Mcp_test_call(t, owner, true, "delete_document", target); !failed || !strings.Contains(text, "read only") {
+		t.Fatalf("read only delete = %s", text)
+	}
+	if text, failed := Mcp_test_call(t, user, false, "delete_document", target); !failed || !strings.Contains(text, "permission denied") {
+		t.Fatalf("delete without permission = %s", text)
+	}
+	if text, failed := Mcp_test_call(t, owner, false, "delete_document", map[string]any{"title": "지울 문서", "base_revision": "0"}); !failed || !strings.Contains(text, "edit conflict") {
+		t.Fatalf("old revision delete = %s", text)
+	}
+	if text, failed := Mcp_test_call(t, owner, false, "read_document", map[string]any{"title": "지울 문서"}); failed {
+		t.Fatalf("document is gone after refused deletes = %s", text)
+	}
+	if text, failed := Mcp_test_call(t, owner, false, "delete_document", target); failed {
+		t.Fatalf("delete = %s", text)
+	}
+	for _, name := range []string{"read_document", "delete_document"} {
+		if text, failed := Mcp_test_call(t, owner, false, name, map[string]any{"title": "지울 문서", "base_revision": "2"}); !failed || !strings.Contains(text, "does not exist") {
+			t.Fatalf("%s after delete = %s", name, text)
+		}
+	}
+	if text, failed := Mcp_test_call(t, owner, false, "document_history", map[string]any{"title": "지울 문서"}); failed || strings.Count(text, `"revision"`) != 2 || !strings.Contains(text, "오타 제목") {
+		t.Fatalf("history after delete = %s", text)
+	}
+	if text, failed := Mcp_test_call(t, owner, false, "read_document", map[string]any{"title": "지울 문서", "revision": "1"}); failed || !strings.Contains(text, "내용") {
+		t.Fatalf("old revision after delete = %s", text)
+	}
+
+	if _, err := db.Exec("insert into alist (name, acl) values ('regular_group', 'delete')"); err != nil {
+		t.Fatal(err)
+	}
+	if text, failed := Mcp_test_call(t, user, false, "delete_document", map[string]any{"title": "RestrictedDoc", "base_revision": "1"}); !failed || !strings.Contains(text, "permission denied") {
+		t.Fatalf("restricted delete = %s", text)
+	}
+}
+
 func Test_mcp_protocol(t *testing.T) {
 	config := Identifier_config("1.2.3.4")
 	if response := route.Api_mcp(config, "http://wiki.test", []byte(`{"jsonrpc":"2.0","method":"notifications/initialized"}`), false); response != nil {
@@ -106,7 +154,7 @@ func Test_mcp_protocol(t *testing.T) {
 			t.Errorf("%s response = %+v, want %d", body, response, code)
 		}
 	}
-	if len(route.Mcp_tool_list(true)) != 4 || len(route.Mcp_tool_list(false)) != 7 {
+	if len(route.Mcp_tool_list(true)) != 4 || len(route.Mcp_tool_list(false)) != 8 {
 		t.Fatal("unexpected tool list")
 	}
 }
