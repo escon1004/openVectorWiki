@@ -552,6 +552,8 @@ func Get_wiki_set(db *sql.DB, ip string, session sessions.Session, cookies strin
 		}
 	}
 
+	set_top_menu_result = append(set_top_menu_result, Addon_menu()...)
+
 	template_var := []any{}
 	for for_a := 1; for_a < 4; for_a++ {
 		template_var = append(template_var, other_data["template_var_"+strconv.Itoa(for_a)])

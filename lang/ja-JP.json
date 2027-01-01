@@ -1285,7 +1285,21 @@
     "mcp_connect_account": "アカウント",
     "mcp_connect_host": "接続先",
     "mcp_connect_work": "許可する操作",
-    "mcp_connect_work_list": "文書の閲覧と編集、画像のアップロード",
+    "mcp_connect_work_list": "文書の閲覧、編集、削除、画像のアップロード",
     "mcp_connect_allow": "許可",
-    "mcp_connect_deny": "拒否"
+    "mcp_connect_deny": "拒否",
+    "addon": "アドオン",
+    "addon_url": "Git URL",
+    "addon_install": "インストール",
+    "addon_installing": "インストール中",
+    "addon_running": "実行中",
+    "addon_stopped": "停止中",
+    "addon_menu": "メニュー名",
+    "addon_shared": "ウィキの埋め込みサーバーとQdrantを使用",
+    "addon_save": "保存して再起動",
+    "addon_delete_confirm": "アドオンと収集したデータをすべて削除します。削除しますか？",
+    "addon_git_error": "Git URLからアドオンを取得できませんでした。",
+    "addon_manifest_error": "addon.jsonがないか、形式が正しくありません。",
+    "addon_exist_error": "すでにインストールされているアドオンです。",
+    "addon_runner_error": "アドオン実行コンテナに接続できません。"
 }

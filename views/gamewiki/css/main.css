@@ -289,3 +289,28 @@ footer#footer a { color: inherit; }
     aside { margin-top: 48px; }
     footer#footer { padding: 20px 20px 32px; }
 }
+
+.opennamu_addon_install { display: flex; gap: 12px; }
+.opennamu_main form.opennamu_addon_install input[name="url"] { flex: 1; min-width: 0; max-width: none; }
+.opennamu_main .opennamu_addon_list { margin: 28px 0 0; padding: 0; border-top: 1px solid var(--gw_line); list-style: none; }
+.opennamu_main .opennamu_addon_list li { display: grid; grid-template-columns: 46px 1fr auto; gap: 16px 18px; margin: 0; padding: 22px 0; border-bottom: 1px solid var(--gw_line); }
+.opennamu_addon_mark { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 10px; background: #1b3a57; color: #fff; font-size: 21px; font-weight: 800; }
+.opennamu_addon_info { min-width: 0; }
+.opennamu_addon_info b { display: block; font-size: 17px; }
+.opennamu_addon_info span { color: var(--gw_sub); font-size: 13.5px; overflow-wrap: anywhere; }
+.opennamu_addon_status { color: var(--gw_sub); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.opennamu_addon_status::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: currentColor; }
+.opennamu_addon_status[data-status="running"] { color: var(--gw_accent); }
+.opennamu_addon_status[data-status="failed"] { color: var(--gw_red); }
+.opennamu_addon_tool { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; grid-column: 2 / -1; }
+.opennamu_addon_tool:empty { display: none; }
+.opennamu_addon_tool p { margin: 0; }
+.opennamu_main .opennamu_addon_tool a, .opennamu_main .opennamu_addon_tool form button[type="submit"] { display: block; padding: 7px 15px; border: 1px solid var(--gw_line); border-radius: 8px; background: var(--gw_bg); color: var(--gw_ink); font-size: 14.5px; font-weight: 500; line-height: 1.5; text-align: center; }
+.opennamu_main .opennamu_addon_tool a:hover, .opennamu_main .opennamu_addon_tool form button[type="submit"]:hover { background: var(--gw_soft); text-decoration: none; }
+.opennamu_main .opennamu_addon_tool form button.opennamu_addon_update[type="submit"] { border-color: var(--gw_accent); background: var(--gw_accent); color: var(--gw_bg); font-weight: 700; }
+.opennamu_main .opennamu_addon_tool form button.opennamu_addon_delete[type="submit"] { color: var(--gw_red); }
+@media (max-width: 900px) {
+    .opennamu_addon_tool { display: grid; grid-template-columns: repeat(3, 1fr); grid-column: 1 / -1; }
+    .opennamu_addon_tool p { grid-column: 1 / -1; }
+    .opennamu_main .opennamu_addon_tool form button[type="submit"] { width: 100%; }
+}

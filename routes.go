@@ -58,4 +58,5 @@ func Register_routes(r *gin.Engine) {
 	Register_list_compat_routes(r)
 	Register_server_routes(r)
 	Register_setting_routes(r)
+	Register_addon_routes(r)
 }

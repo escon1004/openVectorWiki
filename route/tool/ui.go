@@ -532,6 +532,8 @@ func Get_error_page(db *sql.DB, config Config, error_name string) string {
 		data = Get_language(db, "oauth_only_account", true)
 	case "oauth not linked":
 		data = Get_language(db, "oauth_not_linked", true)
+	case "addon git", "addon manifest", "addon exist", "addon runner":
+		data = Get_language(db, strings.ReplaceAll(error_name, " ", "_")+"_error", true)
 	case "session save error":
 		data = Get_language(db, "error", true)
 	case "overflow max length":

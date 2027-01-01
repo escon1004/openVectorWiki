@@ -1369,7 +1369,21 @@
     "mcp_connect_account": "Account",
     "mcp_connect_host": "Connecting to",
     "mcp_connect_work": "Access",
-    "mcp_connect_work_list": "Read and edit documents, upload images",
+    "mcp_connect_work_list": "Read, edit and delete documents, upload images",
     "mcp_connect_allow": "Allow",
-    "mcp_connect_deny": "Deny"
+    "mcp_connect_deny": "Deny",
+    "addon": "Add-ons",
+    "addon_url": "Git URL",
+    "addon_install": "Install",
+    "addon_installing": "Installing",
+    "addon_running": "Running",
+    "addon_stopped": "Off",
+    "addon_menu": "Menu name",
+    "addon_shared": "Use the wiki's embedding server and Qdrant",
+    "addon_save": "Save and restart",
+    "addon_delete_confirm": "This deletes the add-on and all data it collected. Delete it?",
+    "addon_git_error": "Could not download the add-on from the Git URL.",
+    "addon_manifest_error": "addon.json is missing or invalid.",
+    "addon_exist_error": "This add-on is already installed.",
+    "addon_runner_error": "Cannot connect to the add-on container."
 }

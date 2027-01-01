@@ -1284,7 +1284,21 @@
     "mcp_connect_account": "계정",
     "mcp_connect_host": "연결할 곳",
     "mcp_connect_work": "허용할 작업",
-    "mcp_connect_work_list": "문서 읽기와 편집, 이미지 올리기",
+    "mcp_connect_work_list": "문서 읽기, 편집, 삭제, 이미지 올리기",
     "mcp_connect_allow": "허용",
-    "mcp_connect_deny": "거부"
+    "mcp_connect_deny": "거부",
+    "addon": "애드온",
+    "addon_url": "Git 주소",
+    "addon_install": "설치",
+    "addon_installing": "설치 중",
+    "addon_running": "실행 중",
+    "addon_stopped": "꺼짐",
+    "addon_menu": "메뉴 이름",
+    "addon_shared": "위키의 임베딩 서버와 Qdrant 사용",
+    "addon_save": "저장하고 재시작",
+    "addon_delete_confirm": "애드온과 모은 데이터를 모두 지웁니다. 삭제할까요?",
+    "addon_git_error": "Git 주소에서 애드온을 받지 못했습니다.",
+    "addon_manifest_error": "addon.json이 없거나 형식이 맞지 않습니다.",
+    "addon_exist_error": "이미 설치된 애드온입니다.",
+    "addon_runner_error": "애드온 실행 컨테이너에 연결할 수 없습니다."
 }

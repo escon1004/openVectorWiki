@@ -20,7 +20,7 @@ Google sign-in, OIDC sign-in, hybrid search and MCP are off by default. Configur
 - **Image search:** When the embedding model accepts images, uploaded JPEG, PNG and GIF files are indexed too. Search results show matching images, and opening an image shows its document and similar images.
 - **Graph search:** Documents and categories are shown as connected nodes. Add any word as a node and the closest documents gather around it, larger when they match better.
 - **Cloudflare R2 file storage:** Uploaded files can be kept in an R2 bucket instead of the database. See [File storage](#file-storage).
-- **MCP server:** AI tools can search, read, create and edit documents and upload images at `/api/mcp`. Connect by signing in to the wiki (OAuth) or with a bot key. The default limit is 60 requests per minute per user, of which 10 may create or edit. Owners and administrators are not limited. Creating and editing require the `api_edit` permission.
+- **MCP server:** AI tools can search, read, create, edit and delete documents and upload images at `/api/mcp`. Connect by signing in to the wiki (OAuth) or with a bot key. The default limit is 60 requests per minute per user, of which 10 may create or edit. Owners and administrators are not limited. Creating and editing require the `api_edit` permission.
 - **New default skin `gamewiki`:** Supports desktop and mobile, in light and dark modes. The original `ringo` skin can be selected in the main settings.
 
 When hybrid search is on, the contents of all documents, including those with restricted access, and visitors' search terms are sent to the embedding server. Search results are filtered by read permission.
@@ -75,6 +75,18 @@ docker compose up -d
 Open `http://localhost:3000` and register first; the first account becomes the owner. Then enable Qdrant search at `/setting/external`, set the Qdrant URL to `http://qdrant:6333`, and enter the URL, model and API key of your embedding API. Qdrant is reachable only from the wiki and is not exposed to the host.
 
 To update, run `docker compose pull` and then `docker compose up -d`. `docker compose down -v` deletes all wiki data.
+
+#### Add-ons
+
+Add-ons run in a container separate from the wiki. Put `ADDON_KEY=<a long random value>` in `.env` next to the `docker-compose.yml` above and run:
+
+```sh
+docker compose --profile addon up -d
+```
+
+The owner enters an add-on's Git URL at `/setting/addon` to install it. Updating, restarting, settings, turning off and deleting are on the same page. Add-ons never receive wiki login data, but they run code inside the container, so install only add-ons you trust.
+
+An add-on repository needs an `addon.json` at its top level. See [openVectorWiki-steam](https://github.com/escon1004/openVectorWiki-steam).
 
 ### Alpine Linux
 

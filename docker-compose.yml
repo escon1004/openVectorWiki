@@ -6,8 +6,22 @@ services:
     restart: unless-stopped
     ports:
       - "3000:3000"
+    environment:
+      NAMU_ADDON_URL: http://addon:3930
+      NAMU_ADDON_KEY: ${ADDON_KEY:-}
     volumes:
       - wiki-data:/data
+
+  addon:
+    image: ghcr.io/escon1004/openvectorwiki-addon:latest
+    profiles: [addon]
+    init: true
+    restart: unless-stopped
+    environment:
+      ADDON_KEY: ${ADDON_KEY:-}
+      WIKI_URL: http://wiki:3000
+    volumes:
+      - addon-data:/data
 
   qdrant:
     image: qdrant/qdrant:v1.19.2
@@ -18,4 +32,5 @@ services:
 volumes:
   wiki-data:
     name: openvectorwiki-data
+  addon-data:
   qdrant-data:

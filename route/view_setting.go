@@ -25,6 +25,10 @@ func View_setting(config tool.Config) string {
 		{"ext_link", tool.Get_language(db, "ext_link_check", true)},
 	}
 
+	if tool.Check_permission(db, "owner", config.IP) {
+		set_list = append(set_list, []string{"addon", tool.Get_language(db, "addon", true)})
+	}
+
 	set_data := "<ul>"
 	for _, li := range set_list {
 		set_data += `<li><a href="/setting/` +
