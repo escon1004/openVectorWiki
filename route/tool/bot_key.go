@@ -15,6 +15,7 @@ import (
 const Bot_identity_context_key = "opennamu_bot_user"
 const Bot_read_only_context_key = "opennamu_bot_read_only"
 const Mcp_path = "/api/mcp"
+const Mcp_guest_path = Mcp_path + "/guest"
 const Mcp_upload_path = Mcp_path + "/upload/"
 
 const bot_key_user_set_name = "bot_key"

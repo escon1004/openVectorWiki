@@ -127,7 +127,7 @@ func Test_addon_page_and_menu(t *testing.T) {
 		t.Fatalf("menu = %v", menu)
 	}
 	page = route.View_addon(config, "steam")
-	for _, text := range []string{`id="search_form"`, `class="opennamu_addon_frame" title="&lt;b&gt;Steam"`, `"/addon/steam/"`} {
+	for _, text := range []string{`id="search_form"`, `class="opennamu_addon_frame" title="&lt;b&gt;Steam"`, `"/addon/steam/"`, `addon_search`} {
 		if !strings.Contains(page, text) {
 			t.Fatalf("addon page has no %q", text)
 		}

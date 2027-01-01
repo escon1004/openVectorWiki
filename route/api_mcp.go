@@ -82,13 +82,17 @@ func Mcp_rate_check(config tool.Config, is_write bool) (bool, int) {
 	if tool.Check_permission(db, "admin", config.IP) {
 		return true, 0
 	}
+	name, limit := "all", tool.Mcp_rpm(db, "mcp_rpm", tool.Mcp_default_rpm)
 	if is_write {
-		return tool.Mcp_rate_take("write\n"+config.IP, tool.Mcp_rpm(db, "mcp_write_rpm", tool.Mcp_default_write_rpm), time.Now())
+		name, limit = "write", tool.Mcp_rpm(db, "mcp_write_rpm", tool.Mcp_default_write_rpm)
 	}
-	return tool.Mcp_rate_take("all\n"+config.IP, tool.Mcp_rpm(db, "mcp_rpm", tool.Mcp_default_rpm), time.Now())
+	if !tool.IP_or_user(config.IP) {
+		limit *= tool.Mcp_member_multiple
+	}
+	return tool.Mcp_rate_take(name+"\n"+config.IP, limit, time.Now())
 }
 
-func Mcp_tool_list(read_only bool) []any {
+func Mcp_tool_list(read_only bool, is_guest bool) []any {
 	text := func(description string) map[string]any {
 		return map[string]any{"type": "string", "description": description}
 	}
@@ -132,7 +136,7 @@ func Mcp_tool_list(read_only bool) []any {
 	}
 
 	agree := map[string]any{"type": "boolean", "description": "Set to true only when the user has agreed to the wiki's contribution terms."}
-	return append(tool_list,
+	tool_list = append(tool_list,
 		make_tool("create_document", "Create a new wiki document. Fails when the document already exists.", true, map[string]any{
 			"title":       text("Title of the new document."),
 			"content":     text("Full source text in the wiki's markup."),
@@ -157,18 +161,23 @@ func Mcp_tool_list(read_only bool) []any {
 			"summary":     text("Edit summary shown in the history."),
 			"agree_terms": agree,
 		}, "title", "base_revision"),
-		make_tool("delete_document", "Delete a wiki document. Its history is kept. Read it first and pass its revision as base_revision.", true, map[string]any{
-			"title":         text("Exact document title."),
-			"base_revision": text("Revision number returned by read_document."),
-			"summary":       text("Reason shown in the history."),
-			"agree_terms":   agree,
-		}, "title", "base_revision"),
 		make_tool("upload_image", "Upload an image to the wiki. Fails when the file already exists. Without data it returns a one-time upload_url; send the raw file there with an HTTP PUT request, for example with the returned curl command. The upload finishes with the title and markup to use in documents.", true, map[string]any{
 			"file_name":   text("File name in the wiki with its extension, such as photo.png."),
 			"license":     text("License name registered in the wiki. Omit when unknown."),
 			"description": text("Text for the file document, such as the source of the image."),
 			"data":        text("Base64 content, only for very small images. Omit it to get an upload_url."),
 		}, "file_name"),
+	)
+	if is_guest {
+		return tool_list
+	}
+	return append(tool_list,
+		make_tool("delete_document", "Delete a wiki document. Its history is kept. Read it first and pass its revision as base_revision.", true, map[string]any{
+			"title":         text("Exact document title."),
+			"base_revision": text("Revision number returned by read_document."),
+			"summary":       text("Reason shown in the history."),
+			"agree_terms":   agree,
+		}, "title", "base_revision"),
 	)
 }
 
@@ -438,6 +447,9 @@ func Mcp_tool_call(config tool.Config, base_url string, name string, arguments M
 	if read_only {
 		return nil, fmt.Errorf("this key is read only")
 	}
+	if name == "delete_document" && tool.IP_or_user(config.IP) {
+		return nil, fmt.Errorf("permission denied: guests cannot delete documents; sign in first")
+	}
 	if !Api_document_api_edit_allowed(config) {
 		return nil, fmt.Errorf("permission denied: the account needs the api_edit permission")
 	}
@@ -494,7 +506,7 @@ func Api_mcp(config tool.Config, base_url string, body []byte, read_only bool) *
 	case "ping":
 		response.Result = map[string]any{}
 	case "tools/list":
-		response.Result = map[string]any{"tools": Mcp_tool_list(read_only)}
+		response.Result = map[string]any{"tools": Mcp_tool_list(read_only, tool.IP_or_user(config.IP))}
 	case "tools/call":
 		params := struct {
 			Name      string             `json:"name"`

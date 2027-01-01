@@ -26,12 +26,12 @@ func Mcp_base_url(c *gin.Context) string {
 }
 
 func Register_mcp_routes(r *gin.Engine) {
-	r.POST(tool.Mcp_path, func(c *gin.Context) {
+	handle := func(c *gin.Context) {
 		if !route.Mcp_enabled() {
 			c.Status(http.StatusNotFound)
 			return
 		}
-		if _, exists := c.Get(tool.Bot_identity_context_key); !exists {
+		if _, exists := c.Get(tool.Bot_identity_context_key); !exists && c.FullPath() != tool.Mcp_guest_path {
 			c.Header("WWW-Authenticate", `Bearer resource_metadata="`+Mcp_base_url(c)+"/.well-known/oauth-protected-resource"+tool.Mcp_path+`"`)
 			c.JSON(http.StatusUnauthorized, route.Mcp_response_error(nil, -32001, "Authorization required"))
 			return
@@ -55,7 +55,9 @@ func Register_mcp_routes(r *gin.Engine) {
 			return
 		}
 		c.JSON(http.StatusOK, response)
-	})
+	}
+	r.POST(tool.Mcp_path, handle)
+	r.POST(tool.Mcp_guest_path, handle)
 	r.PUT(tool.Mcp_upload_path+":token", func(c *gin.Context) {
 		result, err := route.Api_mcp_upload(Make_route_config(c), c.Param("token"), c.Request.Body)
 		if err != nil {
@@ -64,8 +66,10 @@ func Register_mcp_routes(r *gin.Engine) {
 		}
 		c.JSON(http.StatusOK, result)
 	})
-	r.GET(tool.Mcp_path, func(c *gin.Context) {
+	not_allowed := func(c *gin.Context) {
 		c.Header("Allow", http.MethodPost)
 		c.Status(http.StatusMethodNotAllowed)
-	})
+	}
+	r.GET(tool.Mcp_path, not_allowed)
+	r.GET(tool.Mcp_guest_path, not_allowed)
 }

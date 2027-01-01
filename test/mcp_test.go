@@ -79,6 +79,9 @@ func Test_mcp_document_tools(t *testing.T) {
 	if text, failed := Mcp_test_call(t, user, false, "create_document", map[string]any{"title": "사용자 문서", "content": "내용"}); failed {
 		t.Fatalf("user create = %s", text)
 	}
+	for index := 1; index < tool.Mcp_member_multiple; index++ {
+		route.Mcp_rate_check(user, true)
+	}
 	if text, failed := Mcp_test_call(t, user, false, "create_document", map[string]any{"title": "사용자 문서 2", "content": "내용"}); !failed || !strings.Contains(text, "rate limit") {
 		t.Fatalf("user write limit = %s", text)
 	}
@@ -138,6 +141,32 @@ func Test_mcp_delete_document(t *testing.T) {
 	}
 }
 
+func Test_mcp_guest(t *testing.T) {
+	db := Setup_raw_test_db(t)
+	defer tool.DB_close(db)
+	guest := Identifier_config("192.0.2.20")
+	if text, failed := Mcp_test_call(t, guest, false, "create_document", map[string]any{"title": "손님 문서", "content": "내용"}); !failed || !strings.Contains(text, "api_edit") {
+		t.Fatalf("guest create without permission = %s", text)
+	}
+	for _, permission := range []string{"api_edit", "delete", "admin_default_feature"} {
+		if _, err := db.Exec("insert into alist (name, acl) values ('ip', ?)", permission); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if text, failed := Mcp_test_call(t, guest, false, "create_document", map[string]any{"title": "손님 문서", "content": "내용"}); failed {
+		t.Fatalf("guest create = %s", text)
+	}
+	if text, failed := Mcp_test_call(t, guest, false, "delete_document", map[string]any{"title": "손님 문서", "base_revision": "1"}); !failed || !strings.Contains(text, "guests cannot delete") {
+		t.Fatalf("guest delete = %s", text)
+	}
+	if text, failed := Mcp_test_call(t, guest, false, "read_document", map[string]any{"title": "손님 문서"}); failed || !strings.Contains(text, "내용") {
+		t.Fatalf("guest read = %s", text)
+	}
+	if _, failed := Mcp_test_call(t, guest, false, "read_document", map[string]any{"title": "RestrictedDoc"}); !failed {
+		t.Fatal("guest read a restricted document")
+	}
+}
+
 func Test_mcp_protocol(t *testing.T) {
 	config := Identifier_config("1.2.3.4")
 	if response := route.Api_mcp(config, "http://wiki.test", []byte(`{"jsonrpc":"2.0","method":"notifications/initialized"}`), false); response != nil {
@@ -154,7 +183,7 @@ func Test_mcp_protocol(t *testing.T) {
 			t.Errorf("%s response = %+v, want %d", body, response, code)
 		}
 	}
-	if len(route.Mcp_tool_list(true)) != 4 || len(route.Mcp_tool_list(false)) != 8 {
+	if len(route.Mcp_tool_list(true, false)) != 4 || len(route.Mcp_tool_list(false, false)) != 8 || len(route.Mcp_tool_list(false, true)) != 7 {
 		t.Fatal("unexpected tool list")
 	}
 }
@@ -172,11 +201,17 @@ func Test_mcp_rate_limit_admin(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for name, unlimited := range map[string]bool{"admin_ip": true, "mcp_admin": true, "regular_ip": false} {
+	for name, limit := range map[string]int{"admin_ip": 50, "mcp_admin": 50, "mcp_member": tool.Mcp_member_multiple, "192.0.2.10": 1, "2001:db8::10": 1} {
 		for _, is_write := range []bool{false, true} {
-			route.Mcp_rate_check(Identifier_config(name), is_write)
-			if allowed, _ := route.Mcp_rate_check(Identifier_config(name), is_write); allowed != unlimited {
-				t.Errorf("%s second request (write %v) allowed = %v", name, is_write, allowed)
+			count := 0
+			for count < 50 {
+				if allowed, _ := route.Mcp_rate_check(Identifier_config(name), is_write); !allowed {
+					break
+				}
+				count++
+			}
+			if count != limit {
+				t.Errorf("%s (write %v) requests = %d, want %d", name, is_write, count, limit)
 			}
 		}
 	}

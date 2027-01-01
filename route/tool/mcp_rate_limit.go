@@ -11,6 +11,8 @@ import (
 const Mcp_default_rpm = 60
 const Mcp_default_write_rpm = 10
 const Mcp_max_rpm = 10000
+const Mcp_member_multiple = 10
+const mcp_rate_max_key = 10000
 const mcp_rate_window = time.Minute
 
 var mcp_rate_lock sync.Mutex
@@ -36,6 +38,14 @@ func Mcp_rpm(db *sql.DB, name string, default_value int) int {
 func Mcp_rate_take(key string, limit int, now time.Time) (bool, int) {
 	mcp_rate_lock.Lock()
 	defer mcp_rate_lock.Unlock()
+
+	if len(mcp_rate_map) >= mcp_rate_max_key {
+		for name, list := range mcp_rate_map {
+			if len(list) == 0 || now.Sub(list[len(list)-1]) >= mcp_rate_window {
+				delete(mcp_rate_map, name)
+			}
+		}
+	}
 
 	time_list := mcp_rate_map[key]
 	start := 0

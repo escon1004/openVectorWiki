@@ -150,7 +150,7 @@ func View_setting_external_data(db *sql.DB, config tool.Config, values map[strin
 	data.WriteString(Setting_input("embedding_api_key", "", "password") + Main_hr())
 
 	data.WriteString(`<h2>MCP</h2>`)
-	data.WriteString(`<p>` + lang("mcp_help") + ` (` + tool.Mcp_path + `)</p>` + Main_hr())
+	data.WriteString(`<p>` + lang("mcp_help") + ` (` + tool.Mcp_path + `, ` + tool.Mcp_guest_path + `)</p>` + Main_hr())
 	data.WriteString(`<label><input type="checkbox" name="mcp_enable" ` + Setting_checked(values["mcp_enable"]) + `> ` + lang("mcp_enable") + `</label>` + Main_hr())
 	data.WriteString(`<label for="mcp_rpm">` + lang("mcp_rpm") + `</label>` + Main_hr())
 	data.WriteString(Setting_input("mcp_rpm", values["mcp_rpm"], "number") + Main_hr())
